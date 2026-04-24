@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>PadelGest — Academia</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .tab-bar {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: var(--header-h);
+      z-index: 90;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 4px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-3);
+      border: none;
+      background: none;
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header" id="app-header"></header>
+
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-alumnos"   onclick="setTab('alumnos')">Alumnos</button>
+    <button class="tab-btn"        id="tab-grupos"    onclick="setTab('grupos')">Grupos</button>
+    <button class="tab-btn"        id="tab-monitores" onclick="setTab('monitores')">Monitores</button>
+  </div>
+
+  <main class="app-content">
+
+    <!-- ══════════ TAB: ALUMNOS ══════════ -->
+    <div class="tab-panel active" id="panel-alumnos">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="al-buscar" placeholder="Buscar alumno…" oninput="filtrarAlumnos()">
+        </div>
+        <button class="btn-icon" onclick="openSheet('sheet-al-filtros')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"/></svg>
+        </button>
+      </div>
+
+      <div style="padding:0 16px 10px;display:flex;gap:6px;align-items:center">
+        <span style="font-size:12px;color:var(--text-3)" id="al-count">— alumnos</span>
+        <button class="btn btn-sm btn-primary" style="margin-left:auto;gap:6px" onclick="openSheet('sheet-alumno')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Añadir alumno
+        </button>
+      </div>
+
+      <div class="card-list" id="al-list" style="padding-bottom:8px">
+        <div class="spinner-wrap"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: GRUPOS ══════════ -->
+    <div class="tab-panel" id="panel-grupos">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="gr-buscar" placeholder="Buscar grupo…" oninput="filtrarGrupos()">
+        </div>
+      </div>
+      <div style="padding:0 16px 10px;display:flex;gap:6px;align-items:center">
+        <span style="font-size:12px;color:var(--text-3)" id="gr-count">— grupos</span>
+        <button class="btn btn-sm btn-primary" style="margin-left:auto;gap:6px" onclick="abrirNuevoGrupo()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Añadir grupo
+        </button>
+      </div>
+      <div class="card-list" id="gr-list" style="padding-bottom:8px">
+        <div class="spinner-wrap"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: MONITORES ══════════ -->
+    <div class="tab-panel" id="panel-monitores">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="mo-buscar" placeholder="Buscar monitor…" oninput="filtrarMonitores()">
+        </div>
+      </div>
+      <div style="padding:0 16px 10px;display:flex;gap:6px;align-items:center">
+        <span style="font-size:12px;color:var(--text-3)" id="mo-count">— monitores</span>
+        <button class="btn btn-sm btn-primary" style="margin-left:auto;gap:6px" onclick="abrirNuevoMonitor()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Añadir monitor
+        </button>
+      </div>
+      <div class="card-list" id="mo-list" style="padding-bottom:8px">
+        <div class="spinner-wrap"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </main>
+
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+</div>
+
+<!-- ════════════════════════════════════════
+     SHEETS
+════════════════════════════════════════ -->
+
+<!-- Sheet: Nuevo/editar alumno -->
+<div class="overlay" id="sheet-alumno">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="al-sh-title">Nuevo alumno</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-alumno')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="al-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nombre *</label>
+          <input class="form-input" id="al-nombre" placeholder="Nombre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Apellidos</label>
+          <input class="form-input" id="al-apellidos" placeholder="Apellidos">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input class="form-input" id="al-tel" type="tel" placeholder="6xx xxx xxx">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="al-email" type="email" placeholder="email@…">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nivel</label>
+          <div class="csel-wrap" id="al-nivel-csel"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Grupo</label>
+          <div class="form-select-wrap">
+            <select class="form-select" id="al-grupo">
+              <option value="">Sin grupo</option>
+            </select>
+          </div>
+          <button type="button" onclick="irANuevoGrupo('alumno')"
+            style="margin-top:4px;background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:0;font-family:inherit;text-align:left">
+            + Nuevo grupo →
+          </button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Fecha nac.</label>
+          <input class="form-input" id="al-fnac" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cuota/mes (€)</label>
+          <input class="form-input" id="al-cuota" type="number" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas</label>
+        <textarea class="form-input" id="al-notas" rows="2" placeholder="Observaciones…"></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-alumno')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAlumno()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet: Filtros alumnos -->
+<div class="overlay" id="sheet-al-filtros">
+  <div class="sheet">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Filtrar alumnos</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-al-filtros')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">Nivel</label>
+        <div class="form-select-wrap"><select class="form-select" id="al-f-nivel" onchange="filtrarAlumnos()">
+          <option value="">Todos los niveles</option>
+        </select></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grupo</label>
+        <div class="form-select-wrap"><select class="form-select" id="al-f-grupo" onchange="filtrarAlumnos()">
+          <option value="">Todos los grupos</option>
+        </select></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estado</label>
+        <div class="form-select-wrap"><select class="form-select" id="al-f-estado" onchange="filtrarAlumnos()">
+          <option value="activos">Solo activos</option>
+          <option value="todos">Todos</option>
+          <option value="inactivos">Bajas</option>
+        </select></div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="limpiarFiltrosAl()">Limpiar</button>
+      <button class="btn btn-primary" onclick="closeSheet('sheet-al-filtros')">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet: Nuevo/editar grupo -->
+<div class="overlay" id="sheet-grupo">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="gr-sh-title">Nuevo grupo</span>
+      <button class="sheet-close" onclick="cancelarGrupo()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="gr-id">
+      <div class="form-group">
+        <label class="form-label">Nombre del grupo *</label>
+        <input class="form-input" id="gr-nombre" placeholder="Ej: Lunes y Miércoles 10h">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nivel</label>
+          <div class="csel-wrap" id="gr-nivel-csel"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Días</label>
+          <div class="dias-picker" id="gr-dias">
+            <button class="dia-btn" data-dia="Lun" onclick="toggleDia(this)">L</button>
+            <button class="dia-btn" data-dia="Mar" onclick="toggleDia(this)">M</button>
+            <button class="dia-btn" data-dia="Mié" onclick="toggleDia(this)">X</button>
+            <button class="dia-btn" data-dia="Jue" onclick="toggleDia(this)">J</button>
+            <button class="dia-btn" data-dia="Vie" onclick="toggleDia(this)">V</button>
+            <button class="dia-btn" data-dia="Sáb" onclick="toggleDia(this)">S</button>
+            <button class="dia-btn" data-dia="Dom" onclick="toggleDia(this)">D</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Hora inicio</label>
+          <div class="hour-picker" id="gr-hora-picker">
+            <div class="hour-box" id="gr-h-box">
+              <button class="hour-btn" onclick="hpickStep('gr-h',-1)">‹</button>
+              <div class="hour-val" id="gr-h-val" data-val="10" onclick="hpickToggle('gr-h')"><span>10</span></div>
+              <button class="hour-btn" onclick="hpickStep('gr-h',1)">›</button>
+              <div class="hour-drop" id="gr-h-drop"></div>
+            </div>
+            <span class="hour-sep">:</span>
+            <div class="hour-box" id="gr-m-box">
+              <button class="hour-btn" onclick="hpickStep('gr-m',-1)">‹</button>
+              <div class="hour-val" id="gr-m-val" data-val="0" onclick="hpickToggle('gr-m')"><span>00</span></div>
+              <button class="hour-btn" onclick="hpickStep('gr-m',1)">›</button>
+              <div class="hour-drop" id="gr-m-drop"></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duración</label>
+          <div class="form-select-wrap"><select class="form-select" id="gr-duracion">
+            <option value="45">45 min</option>
+            <option value="60" selected>60 min</option>
+            <option value="75">75 min</option>
+            <option value="90">90 min</option>
+            <option value="120">2 horas</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pista</label>
+          <div class="csel-wrap" id="gr-pista-csel"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monitor</label>
+          <div class="csel-wrap" id="gr-monitor-csel"></div>
+          <button type="button" onclick="irANuevoMonitor('grupo')"
+            style="margin-top:4px;background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:0;font-family:inherit;text-align:left">
+            + Nuevo monitor →
+          </button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cuota mensual (€)</label>
+          <input class="form-input" id="gr-importe" type="number" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Máx. alumnos</label>
+          <input class="form-input" id="gr-max" type="number" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="cancelarGrupo()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarGrupo()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet: Nuevo/editar monitor -->
+<div class="overlay" id="sheet-monitor">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="mo-sh-title">Nuevo monitor</span>
+      <button class="sheet-close" onclick="cancelarMonitor()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="mo-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nombre *</label>
+          <input class="form-input" id="mo-nombre" placeholder="Nombre completo">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol</label>
+          <div class="form-select-wrap"><select class="form-select" id="mo-rol" onchange="onRolChange()">
+            <option value="ayudante">Ayudante</option>
+            <option value="monitor" selected>Monitor</option>
+            <option value="admin">Admin</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="mo-email" type="email" placeholder="email@…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input class="form-input" id="mo-tel" type="tel" placeholder="6xx xxx xxx">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tarifa/hora (€)</label>
+        <input class="form-input" id="mo-tarifa" type="number" placeholder="0" min="0" step="0.5">
+      </div>
+      <div>
+        <div class="form-label" style="margin-bottom:10px">Permisos de acceso</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px" id="mo-presets">
+          <button class="filter-chip" onclick="aplicarPreset('ayudante')">🟡 Ayudante</button>
+          <button class="filter-chip" onclick="aplicarPreset('monitor')">🔵 Monitor</button>
+          <button class="filter-chip" onclick="aplicarPreset('admin')">🟢 Admin</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px" id="mo-permisos"></div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="cancelarMonitor()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMonitor()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet: Invitar monitor -->
+<div class="overlay" id="sheet-invitar">
+  <div class="sheet">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Invitar a la app</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-invitar')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="inv-nombre" style="font-size:15px;font-weight:700;color:var(--text-1);margin-bottom:4px"></div>
+      <div id="inv-estado"></div>
+      <div id="inv-form">
+        <div class="form-group">
+          <label class="form-label">Email de acceso</label>
+          <input class="form-input" id="inv-email" type="email" placeholder="email@…">
+        </div>
+        <p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-top:2px">
+          Se enviará un enlace mágico. Al abrirlo el monitor quedará registrado con los permisos asignados.
+        </p>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-invitar')">Cancelar</button>
+      <button class="btn btn-primary" id="inv-btn" onclick="enviarInvitacion()">📧 Enviar invitación</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+
+// ════════════════════════════════════════════════
+//  ESTADO
+// ════════════════════════════════════════════════
+let _alumnos   = [];
+let _grupos    = [];
+let _monitores = [];
+let _cfgNiveles  = NIVELES_DEFAULT.slice();
+let _cfgPistas   = [];
+
+const PERMISOS_DEF = [
+  { id:'pasar_lista',       nombre:'Pasar lista',        desc:'Ver clases y marcar asistencia' },
+  { id:'ver_alumnos',       nombre:'Ver alumnos',         desc:'Consultar fichas de alumnos' },
+  { id:'gestionar_clases',  nombre:'Gestionar clases',    desc:'Crear y editar clases' },
+  { id:'gestionar_grupos',  nombre:'Gestionar grupos',    desc:'Crear y editar grupos' },
+  { id:'ver_cobros',        nombre:'Ver cobros',          desc:'Consultar cobros' },
+  { id:'gestionar_cobros',  nombre:'Gestionar cobros',    desc:'Registrar y editar cobros' },
+  { id:'gestionar_torneos', nombre:'Torneos',             desc:'Crear y dirigir torneos' },
+  { id:'ver_stats',         nombre:'Estadísticas',        desc:'Acceder al módulo de stats' },
+  { id:'admin_total',       nombre:'Administrador total', desc:'Acceso completo' },
+];
+const PRESETS = {
+  ayudante: ['pasar_lista'],
+  monitor:  ['pasar_lista','ver_alumnos','gestionar_clases'],
+  admin:    PERMISOS_DEF.map(p => p.id),
+};
+let _permisosActivos = new Set(PRESETS['monitor']);
+
+// ════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════
+let _tabActiva = 'alumnos';
+function setTab(tab) {
+  _tabActiva = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+//  ALUMNOS
+// ════════════════════════════════════════════════
+function filtrarAlumnos() {
+  const q      = (document.getElementById('al-buscar')?.value || '').toLowerCase().trim();
+  const nivel  = document.getElementById('al-f-nivel')?.value  || '';
+  const grupo  = document.getElementById('al-f-grupo')?.value  || '';
+  const estado = document.getElementById('al-f-estado')?.value || 'activos';
+
+  const lista = _alumnos.filter(a => {
+    if (estado === 'activos'   && a.activo === false) return false;
+    if (estado === 'inactivos' && a.activo !== false) return false;
+    if (nivel) {
+      const gen = nivelGenerico(a.nivel);
+      if (a.nivel !== nivel && gen !== nivel) return false;
+    }
+    if (grupo && a.grupo_id !== grupo) return false;
+    if (q) {
+      const hay = [a.nombre, a.apellidos, a.email, a.telefono].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => (a.nombre||'').localeCompare(b.nombre||'','es'));
+
+  renderAlumnos(lista);
+}
+
+function renderAlumnos(lista) {
+  document.getElementById('al-count').textContent = `${lista.length} alumno${lista.length!==1?'s':''}`;
+  const el = document.getElementById('al-list');
+  if (!lista.length) { showEmpty('al-list','Sin alumnos con ese filtro'); return; }
+
+  el.innerHTML = lista.map(a => {
+    const grupo  = _grupos.find(g => g.id === a.grupo_id);
+    const nombre = [a.nombre, a.apellidos].filter(Boolean).join(' ');
+    const inact  = a.activo === false;
+    return `<div class="list-item" id="ali-${a.id}">
+      <div class="list-item-main" onclick="toggleItem('al-${a.id}')">
+        ${avatarEl(nombre, a.foto_url)}
+        <div class="list-item-info">
+          <div class="list-item-name" style="${inact?'color:var(--text-3)':''}">${nombre}${inact?' <span style="font-size:10px">(Baja)</span>':''}</div>
+          <div class="list-item-meta">
+            ${a.nivel ? badge(a.nivel,'niveles') : ''}
+            ${grupo ? `<span class="badge badge-gray">${grupo.nombre}</span>` : ''}
+          </div>
+        </div>
+        <span class="list-item-chevron" id="chev-al-${a.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-al-${a.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Tel.</span>   <span class="detail-value">${a.telefono||'—'}</span>
+          <span class="detail-label">Email</span>  <span class="detail-value">${a.email||'—'}</span>
+          <span class="detail-label">Cuota</span>  <span class="detail-value">${a.cuota_mensual?a.cuota_mensual+'€/mes':'—'}</span>
+          <span class="detail-label">Grupo</span>  <span class="detail-value">${grupo?.nombre||'Sin grupo'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarAlumno('${a.id}')">✏️ Editar</button>
+          ${inact
+            ? `<button class="btn btn-sm" style="background:var(--green-lt);color:var(--green)" onclick="toggleBajaAlumno('${a.id}',true)">✓ Alta</button>`
+            : `<button class="btn btn-sm btn-secondary" onclick="toggleBajaAlumno('${a.id}',false)">⏸ Baja</button>`}
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarAlumno('${a.id}','${nombre.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function limpiarFiltrosAl() {
+  document.getElementById('al-f-nivel').value = '';
+  document.getElementById('al-f-grupo').value = '';
+  document.getElementById('al-f-estado').value = 'activos';
+  filtrarAlumnos();
+}
+
+function abrirNuevoAlumno() {
+  document.getElementById('al-sh-title').textContent = 'Nuevo alumno';
+  document.getElementById('al-id').value = '';
+  ['al-nombre','al-apellidos','al-tel','al-email','al-notas'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('al-fnac').value = '';
+  document.getElementById('al-cuota').value = '';
+  document.getElementById('al-grupo').value = '';
+  renderNivelCselAl('');
+  openSheet('sheet-alumno');
+}
+
+function abrirEditarAlumno(id) {
+  const a = _alumnos.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('al-sh-title').textContent = 'Editar alumno';
+  document.getElementById('al-id').value        = a.id;
+  document.getElementById('al-nombre').value    = a.nombre || '';
+  document.getElementById('al-apellidos').value = a.apellidos || '';
+  document.getElementById('al-tel').value       = a.telefono || '';
+  document.getElementById('al-email').value     = a.email || '';
+  document.getElementById('al-fnac').value      = a.fecha_nacimiento || '';
+  document.getElementById('al-cuota').value     = a.cuota_mensual || '';
+  document.getElementById('al-notas').value     = a.notas || '';
+  document.getElementById('al-grupo').value     = a.grupo_id || '';
+  renderNivelCselAl(a.nivel || '');
+  openSheet('sheet-alumno');
+}
+
+async function guardarAlumno() {
+  const nombre = document.getElementById('al-nombre').value.trim();
+  if (!nombre) { toast('Escribe el nombre','warn'); return; }
+  const id = document.getElementById('al-id').value;
+  const payload = {
+    nombre,
+    apellidos:        document.getElementById('al-apellidos').value.trim() || null,
+    telefono:         document.getElementById('al-tel').value.trim() || null,
+    email:            document.getElementById('al-email').value.trim() || null,
+    fecha_nacimiento: document.getElementById('al-fnac').value || null,
+    cuota_mensual:    parseFloat(document.getElementById('al-cuota').value) || null,
+    notas:            document.getElementById('al-notas').value.trim() || null,
+    nivel:            cselGetValue('al-nivel-csel') || null,
+    grupo_id:         document.getElementById('al-grupo').value || null,
+    escuela_id:       Store.escuelaId,
+  };
+  try {
+    if (id) {
+      const { error } = await _sb.from('alumnos').update(payload).eq('id',id).eq('escuela_id',Store.escuelaId);
+      if (error) throw error;
+    } else {
+      const { error } = await _sb.from('alumnos').insert(payload);
+      if (error) throw error;
+    }
+    closeSheet('sheet-alumno');
+    toast('Alumno guardado ✓');
+    await cargarAlumnos();
+    filtrarAlumnos();
+  } catch(e) { toast('Error: '+(e.message||e),'err'); console.error(e); }
+}
+
+async function toggleBajaAlumno(id, activar) {
+  const a = _alumnos.find(x => x.id === id);
+  const nombre = [a?.nombre,a?.apellidos].filter(Boolean).join(' ');
+  confirmar(activar?`¿Dar de alta a ${nombre}?`:`¿Dar de baja a ${nombre}?`, '', async () => {
+    await _sb.from('alumnos').update({activo:activar}).eq('id',id);
+    toast(activar ? `${nombre} dado de alta` : `${nombre} dado de baja`);
+    await cargarAlumnos(); filtrarAlumnos();
+  }, activar ? 'Dar alta' : 'Dar baja', false);
+}
+
+async function eliminarAlumno(id, nombre) {
+  confirmar(`¿Eliminar a ${nombre}?`, 'Esta acción no se puede deshacer.', async () => {
+    await _sb.from('alumnos').delete().eq('id',id);
+    toast('Alumno eliminado');
+    await cargarAlumnos(); filtrarAlumnos();
+  });
+}
+
+function renderNivelCselAl(val) {
+  cselRender('al-nivel-csel', _cfgNiveles, val || _cfgNiveles[0] || '',
+    null, null,
+    (v, lista) => { _cfgNiveles = lista.filter(x=>x!==''); saveConfig('niveles', _cfgNiveles).catch(console.error); fillFiltroNivel(); },
+    (v, lista) => {
+      _cfgNiveles = lista;
+      saveConfig('niveles', _cfgNiveles).catch(console.error); fillFiltroNivel();
+      if (!NIVELES_GENERICOS.includes(v) && !_nivelesMapa[v]) {
+        mostrarDialogoGenerico(v, gen => { if (gen) { _nivelesMapa[v] = gen; guardarNivelesMapa().catch(console.error); }});
+      }
+    }, '+ Añadir nivel…');
+}
+
+function fillFiltroNivel() {
+  const sel = document.getElementById('al-f-nivel');
+  if (!sel) return;
+  const cur = sel.value;
+  const pers = _cfgNiveles.filter(n => !NIVELES_GENERICOS.includes(n));
+  const gens = NIVELES_GENERICOS.filter(g => pers.some(n => _nivelesMapa[n] === g));
+  let opts = '<option value="">Todos los niveles</option>';
+  if (gens.length) opts += '<optgroup label="Por grupo">' + gens.map(g=>`<option value="${g}">▸ ${g}</option>`).join('') + '</optgroup>';
+  opts += '<optgroup label="Nivel exacto">' + _cfgNiveles.map(n=>`<option value="${n}">${n}</option>`).join('') + '</optgroup>';
+  sel.innerHTML = opts;
+  if (cur) sel.value = cur;
+}
+
+function fillFiltroGrupo() {
+  const sels = ['al-f-grupo'];
+  sels.forEach(sid => {
+    const sel = document.getElementById(sid);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Todos los grupos</option>' +
+      _grupos.map(g => `<option value="${g.id}">${g.nombre}</option>`).join('');
+    if (cur) sel.value = cur;
+  });
+  // Select grupo en sheet alumno
+  const alGrupo = document.getElementById('al-grupo');
+  if (alGrupo) {
+    const cur = alGrupo.value;
+    alGrupo.innerHTML = '<option value="">Sin grupo</option>' +
+      _grupos.map(g => `<option value="${g.id}">${g.nombre}</option>`).join('');
+    if (cur) alGrupo.value = cur;
+  }
+}
+
+// ════════════════════════════════════════════════
+//  GRUPOS
+// ════════════════════════════════════════════════
+function filtrarGrupos() {
+  const q = (document.getElementById('gr-buscar')?.value || '').toLowerCase().trim();
+  const lista = _grupos.filter(g => {
+    if (!q) return true;
+    return [g.nombre, g.nivel, g.pista, g.monitor].filter(Boolean).join(' ').toLowerCase().includes(q);
+  }).sort((a,b) => (a.nombre||'').localeCompare(b.nombre||'','es'));
+  renderGrupos(lista);
+}
+
+function renderGrupos(lista) {
+  document.getElementById('gr-count').textContent = `${lista.length} grupo${lista.length!==1?'s':''}`;
+  const el = document.getElementById('gr-list');
+  if (!lista.length) { showEmpty('gr-list','Sin grupos'); return; }
+
+  el.innerHTML = lista.map(g => {
+    const alumnos = _alumnos.filter(a => a.grupo_id === g.id && a.activo !== false);
+    const pct = g.max_alumnos ? Math.round(alumnos.length / g.max_alumnos * 100) : null;
+    const mon = _monitores.find(m => m.id === g.monitor_id);
+    const diasStr = (Array.isArray(g.dias) ? g.dias : (g.dias||'').split(',').filter(Boolean)).join(' · ');
+    return `<div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('gr-${g.id}')">
+        <div class="avatar" style="background:${avColor(g.nombre)};border-radius:12px;font-size:11px">${avInitials(g.nombre)}</div>
+        <div class="list-item-info">
+          <div class="list-item-name">${g.nombre}</div>
+          <div class="list-item-meta">
+            ${g.nivel ? badge(g.nivel,'niveles') : ''}
+            ${g.pista ? `<span class="badge badge-gray">${g.pista}</span>` : ''}
+            ${g.hora_inicio ? `<span class="badge badge-gray">${g.hora_inicio.slice(0,5)}</span>` : ''}
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:13px;font-weight:700;color:var(--text-1)">${alumnos.length}${g.max_alumnos?'/'+g.max_alumnos:''}</div>
+          <div style="font-size:10px;color:var(--text-3)">alumnos</div>
+        </div>
+        <span class="list-item-chevron" id="chev-gr-${g.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-gr-${g.id}">
+        ${pct !== null ? `<div class="stat-bar-track" style="margin:10px 0 12px"><div class="stat-bar-fill" style="width:${Math.min(pct,100)}%;background:${pct>=100?'var(--red)':pct>=80?'var(--amber)':'var(--accent)'}"></div></div>` : '<div style="height:8px"></div>'}
+        <div class="detail-grid">
+          <span class="detail-label">Días</span>    <span class="detail-value">${diasStr||'—'}</span>
+          <span class="detail-label">Hora</span>    <span class="detail-value">${g.hora_inicio?.slice(0,5)||'—'}${g.hora_fin?' – '+g.hora_fin.slice(0,5):''}</span>
+          <span class="detail-label">Monitor</span> <span class="detail-value">${mon?.nombre||g.monitor||'—'}</span>
+          <span class="detail-label">Cuota</span>   <span class="detail-value">${g.importe_mensual?g.importe_mensual+'€/mes':'—'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarGrupo('${g.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarGrupo('${g.id}','${g.nombre.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function abrirNuevoGrupo() {
+  document.getElementById('gr-sh-title').textContent = 'Nuevo grupo';
+  document.getElementById('gr-id').value = '';
+  document.getElementById('gr-nombre').value = '';
+  document.getElementById('gr-importe').value = '';
+  document.getElementById('gr-max').value = '';
+  document.getElementById('gr-duracion').value = '60';
+  document.querySelectorAll('#gr-dias .dia-btn').forEach(b => b.classList.remove('active'));
+  hpickInit('gr', 10, 0);
+  renderNivelCselGr('');
+  renderPistaCsel('');
+  renderMonitorCsel('');
+  openSheet('sheet-grupo');
+}
+
+function abrirEditarGrupo(id) {
+  const g = _grupos.find(x => x.id === id);
+  if (!g) return;
+  document.getElementById('gr-sh-title').textContent = 'Editar grupo';
+  document.getElementById('gr-id').value      = g.id;
+  document.getElementById('gr-nombre').value  = g.nombre || '';
+  document.getElementById('gr-importe').value = g.importe_mensual || '';
+  document.getElementById('gr-max').value     = g.max_alumnos || '';
+  document.getElementById('gr-duracion').value = g.duracion || '60';
+  // Días
+  const dias = Array.isArray(g.dias) ? g.dias : (g.dias||'').split(',').filter(Boolean);
+  document.querySelectorAll('#gr-dias .dia-btn').forEach(b => {
+    b.classList.toggle('active', dias.includes(b.dataset.dia));
+  });
+  // Hora
+  if (g.hora_inicio) hpickSetFromStr('gr', g.hora_inicio);
+  else hpickInit('gr', 10, 0);
+  // Csel
+  renderNivelCselGr(g.nivel || '');
+  renderPistaCsel(g.pista || '');
+  const mon = _monitores.find(m => m.id === g.monitor_id);
+  renderMonitorCsel(mon?.nombre || g.monitor || '');
+  openSheet('sheet-grupo');
+}
+
+async function guardarGrupo() {
+  const nombre = document.getElementById('gr-nombre').value.trim();
+  if (!nombre) { toast('Escribe el nombre del grupo','warn'); return; }
+
+  const dias = Array.from(document.querySelectorAll('#gr-dias .dia-btn.active')).map(b => b.dataset.dia);
+  const horaIni = hpickGet('gr');
+  const dur = parseInt(document.getElementById('gr-duracion').value) || 60;
+  const horaFin = calcHoraFin(horaIni, dur);
+  const monNombre = cselGetValue('gr-monitor-csel');
+  const mon = monNombre && monNombre !== '— Sin monitor —' ? _monitores.find(m => m.nombre === monNombre) : null;
+
+  const payload = {
+    nombre,
+    nivel:           cselGetValue('gr-nivel-csel') || null,
+    dias:            dias.join(','),
+    hora_inicio:     horaIni,
+    hora_fin:        horaFin,
+    duracion:        dur,
+    pista:           (() => { const v = cselGetValue('gr-pista-csel'); return v === '— Sin pista —' ? null : v || null; })(),
+    monitor:         monNombre && monNombre !== '— Sin monitor —' ? monNombre : null,
+    monitor_id:      mon?.id || undefined,
+    importe_mensual: parseFloat(document.getElementById('gr-importe').value) || 0,
+    max_alumnos:     parseInt(document.getElementById('gr-max').value) || 0,
+    escuela_id:      Store.escuelaId,
+  };
+
+  // Limpiar undefined
+  Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+
+  try {
+    const id = document.getElementById('gr-id').value;
+    if (id) {
+      const { error } = await _sb.from('grupos').update(payload).eq('id',id).eq('escuela_id',Store.escuelaId);
+      if (error) throw error;
+    } else {
+      const { error } = await _sb.from('grupos').insert(payload);
+      if (error) throw error;
+    }
+
+    // Retorno desde otra página?
+    const returnTo = sessionStorage.getItem('grupos_returnTo');
+    if (returnTo) {
+      sessionStorage.removeItem('grupos_returnTo');
+      toast('Grupo creado ✓');
+      window.location.href = returnTo + '?grupoCreado=' + encodeURIComponent(nombre);
+      return;
+    }
+    closeSheet('sheet-grupo');
+    toast('Grupo guardado ✓');
+    await cargarGrupos();
+    filtrarGrupos();
+  } catch(e) { toast('Error: '+(e.message||e),'err'); console.error(e); }
+}
+
+function cancelarGrupo() {
+  const returnTo = sessionStorage.getItem('grupos_returnTo');
+  if (returnTo) { sessionStorage.removeItem('grupos_returnTo'); window.location.href = returnTo; return; }
+  closeSheet('sheet-grupo');
+}
+
+async function eliminarGrupo(id, nombre) {
+  confirmar(`¿Eliminar el grupo "${nombre}"?`, 'Los alumnos quedarán sin grupo.', async () => {
+    await _sb.from('grupos').delete().eq('id',id);
+    toast('Grupo eliminado');
+    await cargarGrupos(); filtrarGrupos();
+  });
+}
+
+function renderNivelCselGr(val) {
+  cselRender('gr-nivel-csel', _cfgNiveles, val || _cfgNiveles[0] || '',
+    null, null,
+    (v, lista) => { _cfgNiveles = lista; saveConfig('niveles', _cfgNiveles).catch(console.error); },
+    (v, lista) => {
+      _cfgNiveles = lista; saveConfig('niveles', _cfgNiveles).catch(console.error);
+      if (!NIVELES_GENERICOS.includes(v) && !_nivelesMapa[v]) {
+        mostrarDialogoGenerico(v, gen => { if (gen) { _nivelesMapa[v] = gen; guardarNivelesMapa().catch(console.error); }});
+      }
+    }, '+ Añadir nivel…');
+}
+
+function renderPistaCsel(val) {
+  cselRender('gr-pista-csel', ['— Sin pista —', ..._cfgPistas], val || '— Sin pista —',
+    '— Sin pista —', null,
+    (v, lista) => { _cfgPistas = lista.filter(x=>x!=='— Sin pista —'); saveConfig('pistas', _cfgPistas).catch(console.error); },
+    (v, lista) => { _cfgPistas = lista.filter(x=>x!=='— Sin pista —'); saveConfig('pistas', _cfgPistas).catch(console.error); },
+    '+ Añadir pista…');
+}
+
+function renderMonitorCsel(val) {
+  const nombres = _monitores.filter(m => m.activo !== false).map(m => m.nombre);
+  cselRender('gr-monitor-csel', ['— Sin monitor —', ...nombres], val || '— Sin monitor —',
+    '— Sin monitor —', null, null, null, null);
+  // Footer link
+  setTimeout(() => {
+    const az = document.getElementById('gr-monitor-csel-addzone');
+    if (az) az.innerHTML = `<div style="padding:10px 12px;border-top:1px solid var(--border)">
+      <button onclick="irANuevoMonitor('grupo')" style="background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;width:100%;text-align:left">+ Nuevo monitor →</button>
+    </div>`;
+  }, 0);
+}
+
+function toggleDia(btn) { btn.classList.toggle('active'); }
+
+function irANuevoGrupo(desde) {
+  sessionStorage.setItem('grupos_returnTo', 'academia.html');
+  sessionStorage.setItem('grupos_desde', desde);
+  closeSheet('sheet-alumno');
+  openSheet('sheet-grupo');
+  abrirNuevoGrupo();
+}
+
+// ════════════════════════════════════════════════
+//  MONITORES
+// ════════════════════════════════════════════════
+function filtrarMonitores() {
+  const q = (document.getElementById('mo-buscar')?.value || '').toLowerCase().trim();
+  const lista = _monitores.filter(m => {
+    if (!q) return true;
+    return [m.nombre, m.email, m.rol].filter(Boolean).join(' ').toLowerCase().includes(q);
+  }).sort((a,b) => (a.nombre||'').localeCompare(b.nombre||'','es'));
+  renderMonitores(lista);
+}
+
+const ROL_BADGE = {
+  admin:    'badge-green',
+  monitor:  'badge-blue',
+  ayudante: 'badge-amber',
+};
+
+function renderMonitores(lista) {
+  document.getElementById('mo-count').textContent = `${lista.length} monitor${lista.length!==1?'es':''}`;
+  const el = document.getElementById('mo-list');
+  if (!lista.length) { showEmpty('mo-list','Sin monitores'); return; }
+
+  el.innerHTML = lista.map(m => {
+    const nombre = m.nombre || '—';
+    const acceso = m.user_id ? `<span class="badge badge-green">✓ Vinculado</span>` : m.email ? `<span class="badge badge-amber">⏳ Pendiente</span>` : `<span class="badge badge-gray">Sin acceso</span>`;
+    return `<div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('mo-${m.id}')">
+        ${avatarEl(nombre, m.foto_url)}
+        <div class="list-item-info">
+          <div class="list-item-name">${nombre}</div>
+          <div class="list-item-meta">
+            <span class="badge ${ROL_BADGE[m.rol]||'badge-gray'}">${m.rol||'—'}</span>
+            ${acceso}
+            ${m.tarifa_hora ? `<span class="badge badge-gray">${m.tarifa_hora}€/h</span>` : ''}
+          </div>
+        </div>
+        <span class="list-item-chevron" id="chev-mo-${m.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-mo-${m.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Email</span>   <span class="detail-value">${m.email||'—'}</span>
+          <span class="detail-label">Tel.</span>    <span class="detail-value">${m.telefono||'—'}</span>
+          <span class="detail-label">Tarifa</span>  <span class="detail-value">${m.tarifa_hora?m.tarifa_hora+'€/h':'—'}</span>
+          <span class="detail-label">App</span>     <span class="detail-value">${m.user_id?'✅ Acceso activo':m.email?'⏳ Invitación enviada':'❌ Sin invitar'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarMonitor('${m.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--accent-lt);color:var(--accent)" onclick="abrirInvitar('${m.id}')">📧 Invitar</button>
+          ${m.activo===false
+            ? `<button class="btn btn-sm" style="background:var(--green-lt);color:var(--green)" onclick="toggleBajaMonitor('${m.id}',true)">✓ Alta</button>`
+            : `<button class="btn btn-sm btn-secondary" onclick="toggleBajaMonitor('${m.id}',false)">⏸ Baja</button>`}
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarMonitor('${m.id}','${nombre.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function abrirNuevoMonitor() {
+  document.getElementById('mo-sh-title').textContent = 'Nuevo monitor';
+  document.getElementById('mo-id').value = '';
+  ['mo-nombre','mo-email','mo-tel','mo-tarifa'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('mo-rol').value = 'monitor';
+  _permisosActivos = new Set(PRESETS['monitor']);
+  renderPermisos();
+  openSheet('sheet-monitor');
+}
+
+function abrirEditarMonitor(id) {
+  const m = _monitores.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById('mo-sh-title').textContent = 'Editar monitor';
+  document.getElementById('mo-id').value     = m.id;
+  document.getElementById('mo-nombre').value = m.nombre || '';
+  document.getElementById('mo-email').value  = m.email || '';
+  document.getElementById('mo-tel').value    = m.telefono || '';
+  document.getElementById('mo-tarifa').value = m.tarifa_hora || '';
+  document.getElementById('mo-rol').value    = m.rol || 'monitor';
+  _permisosActivos = new Set(PRESETS[m.rol] || []);
+  _sb.from('monitor_permisos').select('permiso').eq('monitor_id', m.id)
+    .then(({ data }) => { if (data?.length) { _permisosActivos = new Set(data.map(r=>r.permiso)); renderPermisos(); } });
+  renderPermisos();
+  openSheet('sheet-monitor');
+}
+
+async function guardarMonitor() {
+  const nombre = document.getElementById('mo-nombre').value.trim();
+  if (!nombre) { toast('Escribe el nombre','warn'); return; }
+  const id = document.getElementById('mo-id').value;
+  const payload = {
+    nombre,
+    email:      document.getElementById('mo-email').value.trim() || null,
+    telefono:   document.getElementById('mo-tel').value.trim() || null,
+    tarifa_hora:parseFloat(document.getElementById('mo-tarifa').value) || null,
+    rol:        document.getElementById('mo-rol').value,
+    escuela_id: Store.escuelaId,
+  };
+  try {
+    let savedId = id;
+    if (id) {
+      const { error } = await _sb.from('monitores').update(payload).eq('id',id);
+      if (error) throw error;
+    } else {
+      const { data, error } = await _sb.from('monitores').insert(payload).select().single();
+      if (error) throw error;
+      savedId = data.id;
+    }
+    // Permisos
+    await _sb.from('monitor_permisos').delete().eq('monitor_id', savedId);
+    if (_permisosActivos.size) {
+      await _sb.from('monitor_permisos').insert([..._permisosActivos].map(p => ({
+        monitor_id: savedId, escuela_id: Store.escuelaId, permiso: p
+      })));
+    }
+    // Retorno?
+    const returnTo = sessionStorage.getItem('monitores_returnTo');
+    if (returnTo) {
+      sessionStorage.removeItem('monitores_returnTo');
+      toast('Monitor creado ✓');
+      window.location.href = returnTo + '?monitorCreado=' + encodeURIComponent(nombre);
+      return;
+    }
+    closeSheet('sheet-monitor');
+    toast('Monitor guardado ✓');
+    await cargarMonitores(); filtrarMonitores();
+    renderMonitorCsel(cselGetValue('gr-monitor-csel'));
+  } catch(e) { toast('Error: '+(e.message||e),'err'); console.error(e); }
+}
+
+function cancelarMonitor() {
+  const returnTo = sessionStorage.getItem('monitores_returnTo');
+  if (returnTo) { sessionStorage.removeItem('monitores_returnTo'); window.location.href = returnTo; return; }
+  closeSheet('sheet-monitor');
+}
+
+async function toggleBajaMonitor(id, activar) {
+  const m = _monitores.find(x => x.id === id);
+  confirmar(activar?`¿Dar de alta a ${m?.nombre}?`:`¿Dar de baja a ${m?.nombre}?`,'', async () => {
+    await _sb.from('monitores').update({activo:activar}).eq('id',id);
+    toast(activar ? 'Dado de alta' : 'Dado de baja');
+    await cargarMonitores(); filtrarMonitores();
+  }, activar ? 'Dar alta' : 'Dar baja', false);
+}
+
+async function eliminarMonitor(id, nombre) {
+  confirmar(`¿Eliminar a ${nombre}?`, 'Esta acción no se puede deshacer.', async () => {
+    await _sb.from('monitor_permisos').delete().eq('monitor_id', id);
+    await _sb.from('monitores').delete().eq('id', id);
+    toast('Monitor eliminado');
+    await cargarMonitores(); filtrarMonitores();
+  });
+}
+
+function irANuevoMonitor(desde) {
+  sessionStorage.setItem('monitores_returnTo', 'academia.html');
+  sessionStorage.setItem('monitores_desde', desde);
+  openSheet('sheet-monitor');
+  abrirNuevoMonitor();
+}
+
+// Permisos
+function renderPermisos() {
+  document.getElementById('mo-permisos').innerHTML = PERMISOS_DEF.map(p => {
+    const on = _permisosActivos.has(p.id);
+    return `<div class="perm-item ${on?'on':''}" onclick="togglePermiso('${p.id}')">
+      <div class="perm-toggle">${on?'✓':''}</div>
+      <div><div class="perm-name">${p.nombre}</div><div class="perm-desc">${p.desc}</div></div>
+    </div>`;
+  }).join('');
+}
+function togglePermiso(id) {
+  _permisosActivos.has(id) ? _permisosActivos.delete(id) : _permisosActivos.add(id);
+  renderPermisos();
+}
+function aplicarPreset(rol) { _permisosActivos = new Set(PRESETS[rol]||[]); renderPermisos(); }
+function onRolChange() { aplicarPreset(document.getElementById('mo-rol').value); }
+
+// Invitación
+function abrirInvitar(id) {
+  const m = _monitores.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById('inv-nombre').textContent = m.nombre;
+  document.getElementById('sheet-invitar').dataset.monitorId = id;
+  const form  = document.getElementById('inv-form');
+  const estad = document.getElementById('inv-estado');
+  const btn   = document.getElementById('inv-btn');
+  if (m.user_id) {
+    estad.innerHTML = `<div style="background:var(--green-lt);color:var(--green);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:8px">✅ Ya tiene acceso activo</div>`;
+    form.style.display = 'none';
+  } else if (m.email) {
+    estad.innerHTML = `<div style="background:var(--amber-lt);color:var(--amber);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:8px">⏳ Invitación pendiente — ${m.email}</div>`;
+    document.getElementById('inv-email').value = m.email;
+    btn.textContent = '🔁 Reenviar';
+    form.style.display = 'block';
+  } else {
+    estad.innerHTML = '';
+    document.getElementById('inv-email').value = '';
+    btn.textContent = '📧 Enviar invitación';
+    form.style.display = 'block';
+  }
+  openSheet('sheet-invitar');
+}
+
+async function enviarInvitacion() {
+  const id    = document.getElementById('sheet-invitar').dataset.monitorId;
+  const email = document.getElementById('inv-email').value.trim();
+  if (!email) { toast('Introduce el email','warn'); return; }
+  const btn = document.getElementById('inv-btn');
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    await _sb.from('monitores').update({ email, invitado_en: new Date().toISOString() }).eq('id', id);
+    const { error } = await _sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + '/index.html' } });
+    if (error) throw error;
+    closeSheet('sheet-invitar');
+    toast('✅ Invitación enviada a ' + email);
+    await cargarMonitores(); filtrarMonitores();
+  } catch(e) { toast('Error: '+(e.message||e),'err'); }
+  finally { btn.disabled = false; }
+}
+
+// ════════════════════════════════════════════════
+//  CARGA
+// ════════════════════════════════════════════════
+async function cargarAlumnos() {
+  const { data } = await _sb.from('alumnos').select('*').eq('escuela_id', Store.escuelaId).order('nombre');
+  _alumnos = data || [];
+}
+async function cargarGrupos() {
+  const { data } = await _sb.from('grupos').select('*').eq('escuela_id', Store.escuelaId).order('nombre');
+  _grupos = data || [];
+}
+async function cargarMonitores() {
+  const { data } = await _sb.from('monitores').select('*').eq('escuela_id', Store.escuelaId).order('nombre');
+  _monitores = data || [];
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+async function init() {
+  await initStore();
+  if (!Store.usuario) { window.location.href = 'login.html'; return; }
+  renderNav('academia');
+  renderHeader({ title: 'Academia', subtitle: 'Alumnos · Grupos · Monitores' });
+  includeGlobalSheets();
+
+  const [cfg] = await Promise.all([
+    getConfigMultiple(['niveles','pistas']),
+    cargarAlumnos(), cargarGrupos(), cargarMonitores(),
+  ]);
+  if (cfg.niveles?.length) _cfgNiveles = cfg.niveles;
+  if (cfg.pistas?.length)  _cfgPistas  = cfg.pistas;
+  await cargarNivelesMapa();
+
+  badgeRegisterList('niveles', _cfgNiveles);
+  fillFiltroNivel();
+  fillFiltroGrupo();
+  filtrarAlumnos();
+  filtrarGrupos();
+  filtrarMonitores();
+
+  // Tab por defecto o desde sessionStorage
+  const tab = sessionStorage.getItem('ac_tab') || 'alumnos';
+  sessionStorage.removeItem('ac_tab');
+  setTab(tab);
+
+  // Retorno desde grupos con grupoCreado
+  const params = new URLSearchParams(window.location.search);
+  const grupoCreado = params.get('grupoCreado');
+  const monCreado   = params.get('monitorCreado');
+  if (grupoCreado) {
+    fillFiltroGrupo();
+    const g = _grupos.find(x => x.nombre === grupoCreado);
+    if (sessionStorage.getItem('grupos_desde') === 'alumno') {
+      sessionStorage.removeItem('grupos_desde');
+      const alGrupo = document.getElementById('al-grupo');
+      if (alGrupo && g) { alGrupo.value = g.id; }
+      openSheet('sheet-alumno');
+    }
+    toast(`Grupo "${grupoCreado}" creado ✓`);
+  }
+  if (monCreado) {
+    await cargarMonitores();
+    renderMonitorCsel(monCreado);
+    const desde = sessionStorage.getItem('monitores_desde');
+    sessionStorage.removeItem('monitores_desde');
+    if (desde === 'grupo') openSheet('sheet-grupo');
+    toast(`Monitor "${monCreado}" creado ✓`);
+  }
+}
+
+async function logout() {
+  await _sb.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+init();
+</script>
+</body>
+</html>

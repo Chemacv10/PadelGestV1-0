@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>PadelGest — Inicio</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header" id="app-header"></header>
+
+  <main class="app-content">
+
+    <!-- Accesos rápidos -->
+    <div class="sec-header" style="padding-bottom:6px">
+      <h2>Accesos rápidos</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 4px">
+      <a href="academia.html#alumnos" class="quick-btn" onclick="sessionStorage.setItem('ac_tab','alumnos')">
+        <div class="quick-icon" style="background:#EBF0FD">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1A56DB" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <span>Alumnos</span>
+      </a>
+      <a href="academia.html" onclick="sessionStorage.setItem('ac_tab','grupos')" class="quick-btn">
+        <div class="quick-icon" style="background:#ECFDF5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <span>Grupos</span>
+      </a>
+      <a href="pista.html" class="quick-btn">
+        <div class="quick-icon" style="background:#FFF7ED">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 3v14M2 10h20"/></svg>
+        </div>
+        <span>Clases</span>
+      </a>
+      <a href="control.html" class="quick-btn">
+        <div class="quick-icon" style="background:#F5F3FF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <span>Control</span>
+      </a>
+    </div>
+
+    <!-- Métricas -->
+    <div class="sec-header">
+      <h2>Resumen</h2>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#EBF0FD">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1A56DB" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <div class="metric-label">Alumnos activos</div>
+        <div class="metric-value" id="m-alumnos">—</div>
+        <div class="metric-sub" id="m-alumnos-sub"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#ECFDF5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="metric-label">Grupos activos</div>
+        <div class="metric-value" id="m-grupos">—</div>
+        <div class="metric-sub" id="m-grupos-sub"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#FFF7ED">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="metric-label">Clases esta semana</div>
+        <div class="metric-value" id="m-clases">—</div>
+        <div class="metric-sub" id="m-clases-sub"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#F5F3FF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </div>
+        <div class="metric-label">Cobros este mes</div>
+        <div class="metric-value" id="m-cobros">—</div>
+        <div class="metric-sub" id="m-cobros-sub"></div>
+      </div>
+    </div>
+
+    <!-- Clases de hoy -->
+    <div class="sec-header">
+      <h2>Clases de hoy</h2>
+      <a href="pista.html">Ver todas</a>
+    </div>
+    <div class="card-list" id="hoy-list">
+      <div class="spinner-wrap"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Próximas clases -->
+    <div class="sec-header" style="margin-top:8px">
+      <h2>Próximas</h2>
+    </div>
+    <div class="card-list" id="proximas-list" style="padding-bottom:8px">
+      <div class="spinner-wrap"><div class="spinner"></div></div>
+    </div>
+
+  </main>
+
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+</div>
+
+<style>
+.quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  padding: 4px 0;
+}
+.quick-icon {
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s;
+}
+.quick-btn:active .quick-icon { transform: scale(.92); }
+.quick-icon svg { width: 22px; height: 22px; }
+.quick-btn span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: center;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+
+const DIAS_NUM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MESES    = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+function hoy() {
+  const d = new Date();
+  return { dow: d.getDay(), fecha: d.toISOString().slice(0,10), d };
+}
+
+async function cargarMetricas() {
+  const [alumnos, grupos, clases, cobros] = await Promise.all([
+    _sb.from('alumnos').select('id,activo').eq('escuela_id', Store.escuelaId),
+    _sb.from('grupos').select('id,max_alumnos').eq('escuela_id', Store.escuelaId),
+    _sb.from('clases').select('id,fecha,estado').eq('escuela_id', Store.escuelaId),
+    _sb.from('cobros').select('importe,fecha').eq('escuela_id', Store.escuelaId),
+  ]);
+
+  // Alumnos
+  const activos = (alumnos.data||[]).filter(a => a.activo !== false);
+  document.getElementById('m-alumnos').textContent = activos.length;
+  document.getElementById('m-alumnos-sub').textContent = `${(alumnos.data||[]).length} en total`;
+
+  // Grupos
+  document.getElementById('m-grupos').textContent = (grupos.data||[]).length;
+  const capacidad = (grupos.data||[]).reduce((s,g) => s + (g.max_alumnos||0), 0);
+  document.getElementById('m-grupos-sub').textContent = capacidad ? `${capacidad} plazas` : '';
+
+  // Clases esta semana
+  const { d } = hoy();
+  const lun = new Date(d); lun.setDate(d.getDate() - ((d.getDay()+6)%7));
+  const dom = new Date(lun); dom.setDate(lun.getDate() + 6);
+  const lunStr = lun.toISOString().slice(0,10);
+  const domStr = dom.toISOString().slice(0,10);
+  const semana = (clases.data||[]).filter(c => c.fecha >= lunStr && c.fecha <= domStr);
+  document.getElementById('m-clases').textContent = semana.length;
+  const canc = semana.filter(c => c.estado === 'Cancelada').length;
+  document.getElementById('m-clases-sub').textContent = canc ? `${canc} cancelada${canc>1?'s':''}` : 'Sin cancelaciones';
+
+  // Cobros este mes
+  const mes = new Date().toISOString().slice(0,7);
+  const mesCobros = (cobros.data||[]).filter(c => c.fecha?.startsWith(mes));
+  const total = mesCobros.reduce((s,c) => s + (+c.importe||0), 0);
+  document.getElementById('m-cobros').textContent = total.toLocaleString('es-ES', {maximumFractionDigits:0}) + '€';
+  document.getElementById('m-cobros-sub').textContent = `${mesCobros.length} cobro${mesCobros.length!==1?'s':''}`;
+}
+
+async function cargarClasesHoy() {
+  const { dow, fecha } = hoy();
+  const diaStr = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][dow];
+
+  const { data } = await _sb.from('clases')
+    .select('id,hora_inicio,hora_fin,estado,grupo_id,pista,grupos(nombre,nivel)')
+    .eq('escuela_id', Store.escuelaId)
+    .eq('fecha', fecha)
+    .order('hora_inicio');
+
+  const el = document.getElementById('hoy-list');
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:20px 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Sin clases hoy</span>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(c => {
+    const estadoColor = { 'Programada':'badge-blue','Realizada':'badge-green','Cancelada':'badge-red' }[c.estado] || 'badge-gray';
+    const grupoNombre = c.grupos?.nombre || '—';
+    const nivel = c.grupos?.nivel || '';
+    return `<div class="schedule-item">
+      <div style="min-width:48px;display:flex;flex-direction:column;gap:2px">
+        <div style="font-size:14px;font-weight:700;color:var(--text-1)">${c.hora_inicio?.slice(0,5)||'—'}</div>
+        <div style="font-size:11px;color:var(--text-3)">${c.hora_fin?.slice(0,5)||''}</div>
+      </div>
+      <div style="width:1px;background:var(--border);align-self:stretch;flex-shrink:0"></div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:600;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${grupoNombre}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
+          ${nivel ? badge(nivel,'niveles') : ''}
+          ${c.pista ? `<span class="badge badge-gray">${c.pista}</span>` : ''}
+          <span class="badge ${estadoColor}">${c.estado}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function cargarProximas() {
+  const { fecha } = hoy();
+  const manana = new Date(); manana.setDate(manana.getDate() + 1);
+  const limite = new Date(); limite.setDate(limite.getDate() + 7);
+  const manStr = manana.toISOString().slice(0,10);
+  const limStr = limite.toISOString().slice(0,10);
+
+  const { data } = await _sb.from('clases')
+    .select('id,fecha,hora_inicio,hora_fin,estado,grupos(nombre,nivel),pista')
+    .eq('escuela_id', Store.escuelaId)
+    .gte('fecha', manStr)
+    .lte('fecha', limStr)
+    .order('fecha').order('hora_inicio')
+    .limit(8);
+
+  const el = document.getElementById('proximas-list');
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:20px 0"><span>Sin clases próximas esta semana</span></div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(c => {
+    const d = new Date(c.fecha + 'T00:00:00');
+    const dow = DIAS_NUM[d.getDay()];
+    const day = d.getDate();
+    const mon = MESES[d.getMonth()];
+    return `<div class="schedule-item">
+      <div class="schedule-date">
+        <div class="schedule-dow">${dow}</div>
+        <div class="schedule-day">${day}</div>
+        <div class="schedule-mon">${mon}</div>
+      </div>
+      <div style="width:1px;background:var(--border);align-self:stretch;flex-shrink:0"></div>
+      <div class="schedule-info">
+        <div class="schedule-name">${c.grupos?.nombre||'—'}</div>
+        <div class="schedule-meta">${c.hora_inicio?.slice(0,5)||''} · ${c.pista||'Sin pista'}</div>
+        ${c.grupos?.nivel ? `<div style="margin-top:5px">${badge(c.grupos.nivel,'niveles')}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function init() {
+  await initStore();
+  if (!Store.usuario) { window.location.href = 'login.html'; return; }
+  renderNav('inicio');
+  renderHeader({ title: 'PadelGest', subtitle: 'Panel de gestión' });
+  includeGlobalSheets();
+  await Promise.all([cargarMetricas(), cargarClasesHoy(), cargarProximas()]);
+}
+
+async function logout() {
+  await _sb.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+init();
+</script>
+</body>
+</html>

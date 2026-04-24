@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>PadelGest — Control</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="app-header" id="app-header"></header>
+  <main class="app-content">
+    <div class="empty-state" style="padding-top:60px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span style="font-size:16px;font-weight:700;color:var(--text-2)">En construcción</span>
+      <span>Finanzas · Estadísticas · Cobros</span>
+    </div>
+  </main>
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+async function init() {
+  await initStore();
+  if (!Store.usuario) { window.location.href = 'login.html'; return; }
+  renderNav('control');
+  renderHeader({ title: 'Control', subtitle: 'Finanzas · Estadísticas' });
+  includeGlobalSheets();
+}
+async function logout() { await _sb.auth.signOut(); window.location.href = 'login.html'; }
+init();
+</script>
+</body>
+</html>
