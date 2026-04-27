@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>PadelGest — Pista</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:var(--header-h);z-index:90}
+    .tab-btn{flex:1;padding:12px 4px 10px;font-size:12px;font-weight:600;color:var(--text-3);border:none;background:none;border-bottom:2.5px solid transparent;cursor:pointer;transition:all .15s}
+    .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+    .tab-panel{display:none}.tab-panel.active{display:block}
+    .wizard-step{display:none}.wizard-step.active{display:block}
+    .asist-chip{flex:1;padding:8px 4px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--text-3);transition:all .15s;text-align:center}
+    .asist-chip.presente{background:var(--green-lt);border-color:var(--green);color:var(--green)}
+    .asist-chip.ausente{background:var(--red-lt);border-color:var(--red);color:var(--red)}
+    .asist-chip.justificado{background:var(--amber-lt);border-color:var(--amber);color:var(--amber)}
+    .tipo-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:all .15s}
+    .tipo-btn img{width:32px;height:32px;object-fit:contain}
+    .tipo-btn span{font-size:12px;font-weight:700;color:var(--text-1)}
+    .tipo-btn.sel{background:var(--accent-lt);border-color:var(--accent)}
+    .tipo-btn.sel span{color:var(--accent)}
+    .cal-pista-tabs{display:flex;gap:6px;padding:12px 16px 4px;overflow-x:auto;scrollbar-width:none}
+    .cal-pista-tabs::-webkit-scrollbar{display:none}
+    .cal-tab{flex-shrink:0;padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;transition:all .15s}
+    .cal-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .cal-wrap{margin:8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+    .cal-hour{display:flex;align-items:flex-start;border-bottom:1px solid var(--border);min-height:36px}
+    .cal-hour:last-child{border-bottom:none}
+    .cal-hour-lbl{width:44px;padding:6px 8px;font-size:10px;font-weight:600;color:var(--text-3);flex-shrink:0;border-right:1px solid var(--border);text-align:right;padding-top:8px}
+    .cal-hour-slot{flex:1;position:relative;min-height:36px}
+    .cal-bloque{margin:2px 4px;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer;border-left:3px solid var(--accent);background:var(--accent-lt);color:var(--accent)}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header" id="app-header"></header>
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-clases"     onclick="setTab('clases')">Clases</button>
+    <button class="tab-btn"        id="tab-ejercicios" onclick="setTab('ejercicios')">Ejercicios</button>
+    <button class="tab-btn"        id="tab-torneos"    onclick="setTab('torneos')">Torneos</button>
+    <button class="tab-btn"        id="tab-pistas"     onclick="setTab('pistas')">Pistas</button>
+  </div>
+  <main class="app-content">
+
+    <!-- CLASES -->
+    <div class="tab-panel active" id="panel-clases">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div style="display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none">
+          <button class="filter-chip active" id="fcl-hoy"    onclick="setFiltroClases('hoy')">Hoy</button>
+          <button class="filter-chip"        id="fcl-semana" onclick="setFiltroClases('semana')">Semana</button>
+          <button class="filter-chip"        id="fcl-mes"    onclick="setFiltroClases('mes')">Mes</button>
+          <button class="filter-chip"        id="fcl-todas"  onclick="setFiltroClases('todas')">Todas</button>
+        </div>
+        <button class="btn btn-sm btn-primary" style="flex-shrink:0;gap:5px" onclick="abrirNuevaClase()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva
+        </button>
+      </div>
+      <div style="padding:0 16px 10px;display:flex;gap:8px">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="cl-buscar" placeholder="Buscar…" oninput="filtrarClases()">
+        </div>
+        <div class="form-select-wrap" style="flex-shrink:0;width:130px">
+          <select class="form-select" id="cl-f-estado" onchange="filtrarClases()" style="font-size:12px;padding:10px 28px 10px 10px">
+            <option value="">Todos</option>
+            <option value="Programada">Programada</option>
+            <option value="Realizada">Realizada</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+        </div>
+      </div>
+      <div style="padding:0 16px 4px;font-size:12px;color:var(--text-3)" id="cl-count"></div>
+      <div class="card-list" id="cl-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- EJERCICIOS -->
+    <div class="tab-panel" id="panel-ejercicios">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="ej-buscar" placeholder="Buscar ejercicio…" oninput="filtrarEjercicios()">
+        </div>
+        <button class="btn btn-sm btn-primary" style="flex-shrink:0;gap:5px" onclick="abrirNuevoEjercicio()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Añadir
+        </button>
+      </div>
+      <div style="padding:0 16px 10px;display:flex;gap:8px">
+        <div class="form-select-wrap" style="flex:1"><select class="form-select" id="ej-f-cat" onchange="filtrarEjercicios()" style="font-size:12px;padding:9px 28px 9px 10px"><option value="">Categoría</option></select></div>
+        <div class="form-select-wrap" style="flex:1"><select class="form-select" id="ej-f-niv" onchange="filtrarEjercicios()" style="font-size:12px;padding:9px 28px 9px 10px"><option value="">Nivel</option></select></div>
+      </div>
+      <div style="padding:0 16px 4px;font-size:12px;color:var(--text-3)" id="ej-count"></div>
+      <div class="card-list" id="ej-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- TORNEOS -->
+    <div class="tab-panel" id="panel-torneos">
+      <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;color:var(--text-3)" id="to-count"></span>
+        <button class="btn btn-sm btn-primary" style="gap:5px" onclick="abrirNuevoTorneo()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nuevo torneo
+        </button>
+      </div>
+      <div class="card-list" id="to-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- PISTAS -->
+    <div class="tab-panel" id="panel-pistas">
+      <div class="cal-pista-tabs" id="cal-tabs"></div>
+      <div id="cal-container"></div>
+      <div style="padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3)">Gestión de pistas</span>
+        <button class="btn btn-sm btn-secondary" onclick="abrirNuevaPista()">+ Añadir pista</button>
+      </div>
+      <div class="card-list" id="pistas-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+  </main>
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+</div>
+
+<!-- SHEET: Clase wizard -->
+<div class="overlay" id="sheet-clase">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="cl-sh-title">Nueva clase</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-clase')">✕</button>
+    </div>
+    <div class="stepper" id="cl-stepper">
+      <div class="step-dot active" id="sdot-0"></div>
+      <div class="step-dot" id="sdot-1"></div>
+      <div class="step-dot" id="sdot-2"></div>
+      <div class="step-dot" id="sdot-3"></div>
+    </div>
+    <div class="step-label" id="cl-step-label">Paso 1 de 4 — Datos básicos</div>
+    <div class="sheet-body">
+      <input type="hidden" id="cl-id">
+      <!-- Paso 1 -->
+      <div class="wizard-step active" id="cl-step-0">
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <div class="form-select-wrap"><select class="form-select" id="cl-estado">
+            <option value="Programada">Programada</option>
+            <option value="Realizada">Realizada</option>
+            <option value="Cancelada">Cancelada</option>
+          </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tipo</label>
+            <div class="form-select-wrap"><select class="form-select" id="cl-tipo">
+              <option value="Grupo">Grupo</option>
+              <option value="Particular">Particular</option>
+              <option value="Otro">Otro</option>
+            </select></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Grupo</label>
+            <div class="form-select-wrap"><select class="form-select" id="cl-grupo" onchange="onClGrupoChange()"><option value="">— Sin grupo —</option></select></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fecha *</label>
+            <input class="form-input" id="cl-fecha" type="date">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duración</label>
+            <div class="form-select-wrap"><select class="form-select" id="cl-dur">
+              <option value="45">45 min</option>
+              <option value="60" selected>60 min</option>
+              <option value="75">75 min</option>
+              <option value="90">90 min</option>
+              <option value="120">2 horas</option>
+            </select></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observaciones</label>
+          <textarea class="form-input" id="cl-obs" rows="2" placeholder="Notas…"></textarea>
+        </div>
+      </div>
+      <!-- Paso 2 -->
+      <div class="wizard-step" id="cl-step-1">
+        <div class="form-group">
+          <label class="form-label">Pista</label>
+          <div class="csel-wrap" id="cl-pista-csel"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hora de inicio</label>
+          <div class="hour-picker">
+            <div class="hour-box" id="cl-h-box">
+              <button class="hour-btn" onclick="hpickStep('cl-h',-1)">‹</button>
+              <div class="hour-val" id="cl-h-val" data-val="10" onclick="hpickToggle('cl-h')"><span>10</span></div>
+              <button class="hour-btn" onclick="hpickStep('cl-h',1)">›</button>
+              <div class="hour-drop" id="cl-h-drop"></div>
+            </div>
+            <span class="hour-sep">:</span>
+            <div class="hour-box" id="cl-m-box">
+              <button class="hour-btn" onclick="hpickStep('cl-m',-1)">‹</button>
+              <div class="hour-val" id="cl-m-val" data-val="0" onclick="hpickToggle('cl-m')"><span>00</span></div>
+              <button class="hour-btn" onclick="hpickStep('cl-m',1)">›</button>
+              <div class="hour-drop" id="cl-m-drop"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Paso 3 -->
+      <div class="wizard-step" id="cl-step-2">
+        <p style="font-size:13px;color:var(--text-2);margin-bottom:12px">Selecciona los alumnos para esta clase.</p>
+        <div id="cl-alumnos-sel" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <!-- Paso 4 -->
+      <div class="wizard-step" id="cl-step-3">
+        <div style="background:var(--surface2);border-radius:var(--radius);padding:14px">
+          <div class="detail-grid" id="cl-resumen"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" id="cl-btn-prev" onclick="clPrev()" style="display:none">← Atrás</button>
+      <button class="btn btn-primary"   id="cl-btn-next" onclick="clNext()">Siguiente →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: Pasar lista -->
+<div class="overlay" id="sheet-lista">
+  <div class="sheet" style="max-height:92vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Pasar lista</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-lista')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="lista-info" style="font-size:13px;color:var(--text-2);margin-bottom:4px"></div>
+      <div id="lista-alumnos" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-lista')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarLista()">✓ Guardar asistencia</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: Ejercicio -->
+<div class="overlay" id="sheet-ejercicio">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="ej-sh-title">Nuevo ejercicio</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-ejercicio')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="ej-id">
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input class="form-input" id="ej-nombre" placeholder="Nombre del ejercicio">
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Categoría</label><div class="csel-wrap" id="ej-cat-csel"></div></div>
+        <div class="form-group"><label class="form-label">Tipo</label><div class="csel-wrap" id="ej-tipo-csel"></div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nivel</label><div class="csel-wrap" id="ej-nivel-csel"></div></div>
+        <div class="form-group">
+          <label class="form-label">Duración</label>
+          <div class="form-select-wrap"><select class="form-select" id="ej-dur">
+            <option value="5 min">5 min</option><option value="10 min">10 min</option>
+            <option value="15 min" selected>15 min</option><option value="20 min">20 min</option>
+            <option value="30 min">30 min</option><option value="45 min">45 min</option><option value="60 min">60 min</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Material</label><input class="form-input" id="ej-mat" placeholder="Ej: Pelotas, Conos"></div>
+      <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-input" id="ej-desc" rows="3" placeholder="Describe el ejercicio…"></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Vídeo YouTube (URL)</label>
+        <input class="form-input" id="ej-video" type="url" placeholder="https://youtube.com/…" oninput="onEjVideoInput(this.value)">
+      </div>
+      <div id="ej-video-preview" style="display:none;border-radius:var(--radius);overflow:hidden">
+        <iframe id="ej-iframe" width="100%" height="180" frameborder="0" allowfullscreen style="display:block"></iframe>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-ejercicio')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEjercicio()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: Torneo -->
+<div class="overlay" id="sheet-torneo">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="to-sh-title">Nuevo torneo</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-torneo')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="to-id">
+      <div class="form-group"><label class="form-label">Nombre *</label><input class="form-input" id="to-nombre" placeholder="Nombre del torneo"></div>
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="tipo-btn sel" data-tipo="americano" onclick="selTipo(this)"><span>🏆 Americano</span></button>
+          <button class="tipo-btn"     data-tipo="mexicano"  onclick="selTipo(this)"><span>🔄 Mexicano</span></button>
+          <button class="tipo-btn"     data-tipo="escalera"  onclick="selTipo(this)"><span>📈 Escalera</span></button>
+          <button class="tipo-btn"     data-tipo="robin"     onclick="selTipo(this)"><span>🔁 Round Robin</span></button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" id="to-fecha" type="date"></div>
+        <div class="form-group"><label class="form-label">Máx. parejas</label><input class="form-input" id="to-max" type="number" placeholder="8" min="2"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Pista</label><div class="csel-wrap" id="to-pista-csel"></div></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-torneo')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarTorneo()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: Pista -->
+<div class="overlay" id="sheet-pista">
+  <div class="sheet">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="pi-sh-title">Nueva pista</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-pista')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="pi-id">
+      <div class="form-group"><label class="form-label">Nombre *</label><input class="form-input" id="pi-nombre" placeholder="Ej: Pista 1"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-pista')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPista()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+let _clases=[],_ejercicios=[],_torneos=[],_pistas=[],_grupos=[],_alumnos=[];
+let _cfgNiveles=NIVELES_DEFAULT.slice(),_cfgPistas=[],_cfgCats=['Calentamiento','Técnica','Táctica','Juego libre'],_cfgTipos=['Ataque','Defensa','Volea','Remate','Globo','Bandeja','Víbora'];
+let _filtroClases='hoy',_clStep=0,_clAlumnosSel=[],_listaClaseId=null,_asistMap={};
+
+// TABS
+function setTab(t){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+}
+
+// CLASES
+function setFiltroClases(f){
+  _filtroClases=f;
+  document.querySelectorAll('[id^="fcl-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('fcl-'+f)?.classList.add('active');
+  filtrarClases();
+}
+function filtrarClases(){
+  const q=(document.getElementById('cl-buscar')?.value||'').toLowerCase().trim();
+  const estado=document.getElementById('cl-f-estado')?.value||'';
+  const hoy=new Date().toISOString().slice(0,10);
+  const d=new Date();
+  const lun=new Date(d); lun.setDate(d.getDate()-((d.getDay()+6)%7));
+  const dom=new Date(lun); dom.setDate(lun.getDate()+6);
+  const lunStr=lun.toISOString().slice(0,10), domStr=dom.toISOString().slice(0,10);
+  const mes=hoy.slice(0,7);
+  const lista=_clases.filter(c=>{
+    if(_filtroClases==='hoy'    && c.fecha!==hoy) return false;
+    if(_filtroClases==='semana' && (c.fecha<lunStr||c.fecha>domStr)) return false;
+    if(_filtroClases==='mes'    && !c.fecha?.startsWith(mes)) return false;
+    if(estado && c.estado!==estado) return false;
+    if(q){ const gr=_grupos.find(g=>g.id===c.grupo_id); if(![c.fecha,c.pista,c.estado,gr?.nombre].filter(Boolean).join(' ').toLowerCase().includes(q)) return false; }
+    return true;
+  }).sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:(a.hora_inicio||'').localeCompare(b.hora_inicio||''));
+  renderClases(lista);
+}
+const EBADGE={'Programada':'badge-blue','Realizada':'badge-green','Cancelada':'badge-red'};
+function dow(iso){return['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(iso+'T00:00:00').getDay()];}
+function mon(iso){return['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][new Date(iso+'T00:00:00').getMonth()];}
+function renderClases(lista){
+  document.getElementById('cl-count').textContent=`${lista.length} clase${lista.length!==1?'s':''}`;
+  const el=document.getElementById('cl-list');
+  if(!lista.length){showEmpty('cl-list','Sin clases con ese filtro');return;}
+  el.innerHTML=lista.map(c=>{
+    const gr=_grupos.find(g=>g.id===c.grupo_id);
+    const eb=EBADGE[c.estado]||'badge-gray';
+    return `<div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('cl-${c.id}')">
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:40px">
+          <div style="font-size:11px;font-weight:700;color:var(--accent)">${dow(c.fecha)}</div>
+          <div style="font-size:18px;font-weight:800;color:var(--text-1);line-height:1">${new Date(c.fecha+'T00:00:00').getDate()}</div>
+          <div style="font-size:10px;color:var(--text-3)">${mon(c.fecha)}</div>
+        </div>
+        <div style="width:1px;background:var(--border);align-self:stretch;flex-shrink:0"></div>
+        <div class="list-item-info">
+          <div class="list-item-name">${gr?.nombre||c.tipo||'—'}</div>
+          <div class="list-item-meta">
+            <span class="badge ${eb}">${c.estado}</span>
+            ${c.hora_inicio?`<span class="badge badge-gray">${c.hora_inicio.slice(0,5)}</span>`:''}
+            ${c.pista?`<span class="badge badge-gray">${c.pista}</span>`:''}
+          </div>
+        </div>
+        <span class="list-item-chevron" id="chev-cl-${c.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-cl-${c.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Hora</span><span class="detail-value">${c.hora_inicio?.slice(0,5)||'—'}${c.hora_fin?' – '+c.hora_fin.slice(0,5):''}</span>
+          <span class="detail-label">Duración</span><span class="detail-value">${c.duracion?c.duracion+' min':'—'}</span>
+          <span class="detail-label">Grupo</span><span class="detail-value">${gr?.nombre||'Sin grupo'}</span>
+          <span class="detail-label">Obs.</span><span class="detail-value">${c.observaciones||'—'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirLista('${c.id}')">📋 Pasar lista</button>
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarClase('${c.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarClase('${c.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// WIZARD
+function abrirNuevaClase(){
+  document.getElementById('cl-sh-title').textContent='Nueva clase';
+  document.getElementById('cl-id').value='';
+  document.getElementById('cl-estado').value='Programada';
+  document.getElementById('cl-tipo').value='Grupo';
+  document.getElementById('cl-grupo').value='';
+  document.getElementById('cl-fecha').value=new Date().toISOString().slice(0,10);
+  document.getElementById('cl-dur').value='60';
+  document.getElementById('cl-obs').value='';
+  hpickInit('cl',10,0);
+  _clAlumnosSel=[];
+  clGoto(0); renderPistaCselCl('');
+  openSheet('sheet-clase');
+}
+function abrirEditarClase(id){
+  const c=_clases.find(x=>x.id===id); if(!c) return;
+  document.getElementById('cl-sh-title').textContent='Editar clase';
+  document.getElementById('cl-id').value=c.id;
+  document.getElementById('cl-estado').value=c.estado||'Programada';
+  document.getElementById('cl-tipo').value=c.tipo||'Grupo';
+  document.getElementById('cl-grupo').value=c.grupo_id||'';
+  document.getElementById('cl-fecha').value=c.fecha||'';
+  document.getElementById('cl-dur').value=c.duracion||'60';
+  document.getElementById('cl-obs').value=c.observaciones||'';
+  if(c.hora_inicio) hpickSetFromStr('cl',c.hora_inicio); else hpickInit('cl',10,0);
+  renderPistaCselCl(c.pista||'');
+  clGoto(0); openSheet('sheet-clase');
+}
+function clGoto(step){
+  _clStep=step;
+  document.querySelectorAll('.wizard-step').forEach((s,i)=>s.classList.toggle('active',i===step));
+  for(let i=0;i<4;i++){const d=document.getElementById('sdot-'+i);if(!d)continue;d.className='step-dot'+(i===step?' active':i<step?' done':'');}
+  const labels=['Paso 1 de 4 — Datos básicos','Paso 2 de 4 — Pista y hora','Paso 3 de 4 — Alumnos','Paso 4 de 4 — Confirmar'];
+  document.getElementById('cl-step-label').textContent=labels[step]||'';
+  document.getElementById('cl-btn-prev').style.display=step>0?'':'none';
+  document.getElementById('cl-btn-next').textContent=step===3?'✓ Guardar':'Siguiente →';
+  if(step===2) renderAlumnosSel();
+  if(step===3) renderResumen();
+}
+function clNext(){if(_clStep<3){if(_clStep===0&&!document.getElementById('cl-fecha').value){toast('Elige una fecha','warn');return;}if(_clStep===0){const gr=_grupos.find(g=>g.id===document.getElementById('cl-grupo').value);if(gr?.hora_inicio)hpickSetFromStr('cl',gr.hora_inicio);}clGoto(_clStep+1);}else guardarClase();}
+function clPrev(){if(_clStep>0)clGoto(_clStep-1);}
+function onClGrupoChange(){const gr=_grupos.find(g=>g.id===document.getElementById('cl-grupo').value);if(gr?.pista)setTimeout(()=>cselSetValue('cl-pista-csel',gr.pista),50);}
+function renderAlumnosSel(){
+  const grupoId=document.getElementById('cl-grupo').value;
+  const lista=grupoId?_alumnos.filter(a=>a.grupo_id===grupoId&&a.activo!==false):_alumnos.filter(a=>a.activo!==false);
+  const el=document.getElementById('cl-alumnos-sel');
+  if(!lista.length){el.innerHTML=`<div class="empty-state" style="padding:20px 0"><span>Sin alumnos en este grupo</span></div>`;return;}
+  if(!document.getElementById('cl-id').value&&_clAlumnosSel.length===0) _clAlumnosSel=lista.map(a=>a.id);
+  el.innerHTML=lista.map(a=>{
+    const sel=_clAlumnosSel.includes(a.id);
+    const nombre=[a.nombre,a.apellidos].filter(Boolean).join(' ');
+    return `<div onclick="toggleAlumnoSel('${a.id}',this)"
+      style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius);border:1.5px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'var(--accent-lt)':'var(--surface)'};cursor:pointer;transition:all .12s">
+      <div style="width:20px;height:20px;border-radius:6px;border:2px solid ${sel?'var(--accent)':'var(--border2)'};background:${sel?'var(--accent)':'var(--surface)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:12px">${sel?'✓':''}</div>
+      ${avatarEl(nombre,a.foto_url,'avatar-sm')}
+      <span style="font-size:14px;font-weight:500">${nombre}</span>
+    </div>`;
+  }).join('');
+}
+function toggleAlumnoSel(id,el){
+  const idx=_clAlumnosSel.indexOf(id);
+  if(idx>=0)_clAlumnosSel.splice(idx,1); else _clAlumnosSel.push(id);
+  const sel=_clAlumnosSel.includes(id);
+  el.style.borderColor=sel?'var(--accent)':'var(--border)';el.style.background=sel?'var(--accent-lt)':'var(--surface)';
+  const ch=el.querySelector('div');if(ch){ch.style.background=sel?'var(--accent)':'var(--surface)';ch.style.borderColor=sel?'var(--accent)':'var(--border2)';ch.textContent=sel?'✓':'';}
+}
+function renderResumen(){
+  const gr=_grupos.find(g=>g.id===document.getElementById('cl-grupo').value);
+  const pista=cselGetValue('cl-pista-csel');
+  document.getElementById('cl-resumen').innerHTML=`
+    <span class="detail-label">Estado</span><span class="detail-value">${document.getElementById('cl-estado').value}</span>
+    <span class="detail-label">Grupo</span><span class="detail-value">${gr?.nombre||'Sin grupo'}</span>
+    <span class="detail-label">Fecha</span><span class="detail-value">${formatFechaLarga(document.getElementById('cl-fecha').value)}</span>
+    <span class="detail-label">Hora</span><span class="detail-value">${hpickGet('cl')} (${document.getElementById('cl-dur').value} min)</span>
+    <span class="detail-label">Pista</span><span class="detail-value">${pista&&pista!=='— Sin pista —'?pista:'Sin pista'}</span>
+    <span class="detail-label">Alumnos</span><span class="detail-value">${_clAlumnosSel.length} seleccionado${_clAlumnosSel.length!==1?'s':''}</span>`;
+}
+async function guardarClase(){
+  const fecha=document.getElementById('cl-fecha').value;
+  if(!fecha){toast('Elige una fecha','warn');return;}
+  const horaIni=hpickGet('cl'),dur=parseInt(document.getElementById('cl-dur').value)||60;
+  const pistaV=cselGetValue('cl-pista-csel');
+  const payload={estado:document.getElementById('cl-estado').value,tipo:document.getElementById('cl-tipo').value,grupo_id:document.getElementById('cl-grupo').value||null,fecha,hora_inicio:horaIni,hora_fin:calcHoraFin(horaIni,dur),duracion:dur,pista:pistaV&&pistaV!=='— Sin pista —'?pistaV:null,observaciones:document.getElementById('cl-obs').value.trim()||null,escuela_id:Store.escuelaId};
+  try{
+    const id=document.getElementById('cl-id').value;
+    let savedId=id;
+    if(id){const{error}=await _sb.from('clases').update(payload).eq('id',id);if(error)throw error;}
+    else{const{data,error}=await _sb.from('clases').insert(payload).select().single();if(error)throw error;savedId=data.id;
+      if(_clAlumnosSel.length) await _sb.from('asistencia').insert(_clAlumnosSel.map(alId=>({clase_id:savedId,alumno_id:alId,estado:'presente',escuela_id:Store.escuelaId})));
+    }
+    closeSheet('sheet-clase');toast('Clase guardada ✓');await cargarClases();filtrarClases();
+  }catch(e){toast('Error: '+(e.message||e),'err');console.error(e);}
+}
+async function eliminarClase(id){
+  confirmar('¿Eliminar esta clase?','Se eliminará también la asistencia registrada.',async()=>{
+    await _sb.from('asistencia').delete().eq('clase_id',id);
+    await _sb.from('clases').delete().eq('id',id);
+    toast('Clase eliminada');await cargarClases();filtrarClases();
+  });
+}
+function renderPistaCselCl(val){cselRender('cl-pista-csel',['— Sin pista —',..._cfgPistas],val||'— Sin pista —','— Sin pista —',null,null,null,null);}
+
+// PASAR LISTA
+async function abrirLista(claseId){
+  _listaClaseId=claseId;Object.keys(_asistMap).forEach(k=>delete _asistMap[k]);
+  const c=_clases.find(x=>x.id===claseId);const gr=_grupos.find(g=>g.id===c?.grupo_id);
+  document.getElementById('lista-info').textContent=`${gr?.nombre||'—'} · ${formatFechaLarga(c?.fecha||'')} ${c?.hora_inicio?.slice(0,5)||''}`;
+  const{data:asist}=await _sb.from('asistencia').select('*').eq('clase_id',claseId);
+  const mapaA={};(asist||[]).forEach(a=>mapaA[a.alumno_id]=a);
+  asist?.forEach(a=>{_asistMap[a.alumno_id]=a.estado;});
+  let lista=c?.grupo_id?_alumnos.filter(a=>a.grupo_id===c.grupo_id&&a.activo!==false):[];
+  (asist||[]).forEach(a=>{if(!lista.find(al=>al.id===a.alumno_id)){const al=_alumnos.find(x=>x.id===a.alumno_id);if(al)lista.push(al);}});
+  document.getElementById('lista-alumnos').innerHTML=lista.map(a=>{
+    const nombre=[a.nombre,a.apellidos].filter(Boolean).join(' ');
+    const est=mapaA[a.id]?.estado||'presente';
+    if(!_asistMap[a.id])_asistMap[a.id]=est;
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">${avatarEl(nombre,a.foto_url,'avatar-sm')}<span style="font-size:14px;font-weight:600;flex:1">${nombre}</span></div>
+      <div style="display:flex;gap:6px" id="asist-${a.id}">
+        <button class="asist-chip ${est==='presente'?'presente':''}"    onclick="setAsist('${a.id}','presente',this.parentElement)">✓ Presente</button>
+        <button class="asist-chip ${est==='ausente'?'ausente':''}"     onclick="setAsist('${a.id}','ausente',this.parentElement)">✗ Ausente</button>
+        <button class="asist-chip ${est==='justificado'?'justificado':''}" onclick="setAsist('${a.id}','justificado',this.parentElement)">≈ Justif.</button>
+      </div>
+    </div>`;
+  }).join('');
+  openSheet('sheet-lista');
+}
+function setAsist(id,estado,cont){
+  _asistMap[id]=estado;
+  cont.querySelectorAll('.asist-chip').forEach(b=>b.classList.remove('presente','ausente','justificado'));
+  ({presente:0,ausente:1,justificado:2})[estado];
+  cont.querySelectorAll('.asist-chip')[{presente:0,ausente:1,justificado:2}[estado]]?.classList.add(estado);
+}
+async function guardarLista(){
+  if(!_listaClaseId)return;
+  try{
+    for(const[alumnoId,estado]of Object.entries(_asistMap)){
+      await _sb.from('asistencia').upsert({clase_id:_listaClaseId,alumno_id:alumnoId,estado,escuela_id:Store.escuelaId},{onConflict:'clase_id,alumno_id'});
+    }
+    closeSheet('sheet-lista');toast('Asistencia guardada ✓');
+  }catch(e){toast('Error al guardar','err');console.error(e);}
+}
+
+// EJERCICIOS
+function filtrarEjercicios(){
+  const q=(document.getElementById('ej-buscar')?.value||'').toLowerCase().trim();
+  const cat=document.getElementById('ej-f-cat')?.value||'';
+  const niv=document.getElementById('ej-f-niv')?.value||'';
+  const lista=_ejercicios.filter(e=>{
+    if(cat&&e.categoria!==cat)return false;
+    if(niv){const gen=nivelGenerico(e.nivel);if(e.nivel!==niv&&gen!==niv)return false;}
+    if(q&&![e.nombre,e.categoria,e.tipo,e.nivel,e.material].filter(Boolean).join(' ').toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es'));
+  renderEjercicios(lista);
+}
+function ytEmbed(url){const m=url.match(/(?:v=|youtu\.be\/)([^&?/]+)/);return m?`https://www.youtube.com/embed/${m[1]}`:url;}
+function onEjVideoInput(url){const prev=document.getElementById('ej-video-preview');if(url&&(url.includes('youtube')||url.includes('youtu.be'))){document.getElementById('ej-iframe').src=ytEmbed(url);prev.style.display='';}else prev.style.display='none';}
+function renderEjercicios(lista){
+  document.getElementById('ej-count').textContent=`${lista.length} ejercicio${lista.length!==1?'s':''}`;
+  const el=document.getElementById('ej-list');
+  if(!lista.length){showEmpty('ej-list','Sin ejercicios con ese filtro');return;}
+  el.innerHTML=lista.map(e=>`
+    <div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('ej-${e.id}')">
+        <div class="avatar" style="background:${avColor(e.categoria||e.nombre)};border-radius:10px;font-size:12px">${(e.categoria||'E').slice(0,2).toUpperCase()}</div>
+        <div class="list-item-info">
+          <div class="list-item-name">${e.nombre}</div>
+          <div class="list-item-meta">
+            ${e.categoria?`<span class="badge badge-blue">${e.categoria}</span>`:''}
+            ${e.nivel?badge(e.nivel,'niveles'):''}
+            ${e.duracion?`<span class="badge badge-gray">${e.duracion}</span>`:''}
+          </div>
+        </div>
+        <span class="list-item-chevron" id="chev-ej-${e.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-ej-${e.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Tipo</span><span class="detail-value">${e.tipo||'—'}</span>
+          <span class="detail-label">Material</span><span class="detail-value">${e.material||'—'}</span>
+        </div>
+        ${e.descripcion?`<p style="font-size:13px;color:var(--text-2);margin-top:8px;line-height:1.5">${e.descripcion}</p>`:''}
+        ${e.video_url?`<div style="margin-top:8px;border-radius:10px;overflow:hidden"><iframe width="100%" height="160" src="${ytEmbed(e.video_url)}" frameborder="0" allowfullscreen></iframe></div>`:''}
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarEjercicio('${e.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarEjercicio('${e.id}','${e.nombre.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function abrirNuevoEjercicio(){
+  document.getElementById('ej-sh-title').textContent='Nuevo ejercicio';
+  document.getElementById('ej-id').value='';
+  ['ej-nombre','ej-mat','ej-desc','ej-video'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ej-dur').value='15 min';
+  document.getElementById('ej-video-preview').style.display='none';
+  renderEjCsels('','',''); openSheet('sheet-ejercicio');
+}
+function abrirEditarEjercicio(id){
+  const e=_ejercicios.find(x=>x.id===id);if(!e)return;
+  document.getElementById('ej-sh-title').textContent='Editar ejercicio';
+  document.getElementById('ej-id').value=e.id;
+  document.getElementById('ej-nombre').value=e.nombre||'';
+  document.getElementById('ej-mat').value=e.material||'';
+  document.getElementById('ej-desc').value=e.descripcion||'';
+  document.getElementById('ej-video').value=e.video_url||'';
+  document.getElementById('ej-dur').value=e.duracion||'15 min';
+  if(e.video_url){document.getElementById('ej-iframe').src=ytEmbed(e.video_url);document.getElementById('ej-video-preview').style.display='';}
+  else document.getElementById('ej-video-preview').style.display='none';
+  renderEjCsels(e.categoria||'',e.tipo||'',e.nivel||''); openSheet('sheet-ejercicio');
+}
+function renderEjCsels(cat,tipo,niv){
+  cselRender('ej-cat-csel',_cfgCats,cat||_cfgCats[0],null,null,(v,l)=>{_cfgCats=l;saveConfig('categorias_ejercicio',l).catch(console.error);fillFiltrosCat();},(v,l)=>{_cfgCats=l;saveConfig('categorias_ejercicio',l).catch(console.error);fillFiltrosCat();},'+ Añadir categoría…');
+  cselRender('ej-tipo-csel',['— Sin tipo —',..._cfgTipos],tipo||'— Sin tipo —','— Sin tipo —',null,(v,l)=>{_cfgTipos=l.filter(x=>x!=='— Sin tipo —');saveConfig('tipos_ejercicio',_cfgTipos).catch(console.error);},(v,l)=>{_cfgTipos=l.filter(x=>x!=='— Sin tipo —');saveConfig('tipos_ejercicio',_cfgTipos).catch(console.error);},'+ Añadir tipo…');
+  cselRender('ej-nivel-csel',['— Todos —',..._cfgNiveles],niv||'— Todos —','— Todos —',null,(v,l)=>{_cfgNiveles=l.filter(x=>x!=='— Todos —');saveConfig('niveles',_cfgNiveles).catch(console.error);fillFiltrosNiv();},(v,l)=>{_cfgNiveles=l.filter(x=>x!=='— Todos —');saveConfig('niveles',_cfgNiveles).catch(console.error);fillFiltrosNiv();if(!NIVELES_GENERICOS.includes(v)&&!_nivelesMapa[v])mostrarDialogoGenerico(v,gen=>{if(gen){_nivelesMapa[v]=gen;guardarNivelesMapa().catch(console.error);}});},'+ Añadir nivel…');
+}
+async function guardarEjercicio(){
+  const nombre=document.getElementById('ej-nombre').value.trim();if(!nombre){toast('Escribe el nombre','warn');return;}
+  const niv=cselGetValue('ej-nivel-csel');
+  const payload={nombre,categoria:cselGetValue('ej-cat-csel')||null,tipo:(()=>{const v=cselGetValue('ej-tipo-csel');return v==='— Sin tipo —'?null:v||null;})(),nivel:niv==='— Todos —'?null:niv||null,duracion:document.getElementById('ej-dur').value,material:document.getElementById('ej-mat').value.trim()||null,descripcion:document.getElementById('ej-desc').value.trim()||null,video_url:document.getElementById('ej-video').value.trim()||null,escuela_id:Store.escuelaId};
+  try{const id=document.getElementById('ej-id').value;if(id){const{error}=await _sb.from('ejercicios').update(payload).eq('id',id);if(error)throw error;}else{const{error}=await _sb.from('ejercicios').insert(payload);if(error)throw error;}closeSheet('sheet-ejercicio');toast('Ejercicio guardado ✓');await cargarEjercicios();filtrarEjercicios();}catch(e){toast('Error: '+(e.message||e),'err');console.error(e);}
+}
+async function eliminarEjercicio(id,nombre){confirmar(`¿Eliminar "${nombre}"?`,'',async()=>{await _sb.from('ejercicios').delete().eq('id',id);toast('Ejercicio eliminado');await cargarEjercicios();filtrarEjercicios();});}
+function fillFiltrosCat(){const sel=document.getElementById('ej-f-cat');if(!sel)return;const cur=sel.value;sel.innerHTML='<option value="">Categoría</option>'+_cfgCats.map(c=>`<option value="${c}">${c}</option>`).join('');if(cur)sel.value=cur;}
+function fillFiltrosNiv(){
+  const sel=document.getElementById('ej-f-niv');if(!sel)return;const cur=sel.value;
+  const pers=_cfgNiveles.filter(n=>!NIVELES_GENERICOS.includes(n));
+  const gens=NIVELES_GENERICOS.filter(g=>pers.some(n=>_nivelesMapa[n]===g));
+  let opts='<option value="">Nivel</option>';
+  if(gens.length)opts+='<optgroup label="Por grupo">'+gens.map(g=>`<option value="${g}">▸ ${g}</option>`).join('')+'</optgroup>';
+  opts+='<optgroup label="Exacto">'+_cfgNiveles.map(n=>`<option value="${n}">${n}</option>`).join('')+'</optgroup>';
+  sel.innerHTML=opts;if(cur)sel.value=cur;
+}
+
+// TORNEOS
+function selTipo(btn){document.querySelectorAll('.tipo-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');}
+function renderTorneos(lista){
+  document.getElementById('to-count').textContent=`${lista.length} torneo${lista.length!==1?'s':''}`;
+  const el=document.getElementById('to-list');
+  if(!lista.length){showEmpty('to-list','Sin torneos');return;}
+  el.innerHTML=lista.map(t=>{
+    const eb={Pendiente:'badge-amber','En curso':'badge-blue',Finalizado:'badge-green'}[t.estado]||'badge-gray';
+    return `<div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('to-${t.id}')">
+        <div class="avatar" style="background:${avColor(t.tipo||t.nombre)};border-radius:10px;font-size:11px">${(t.tipo||'T').slice(0,2).toUpperCase()}</div>
+        <div class="list-item-info">
+          <div class="list-item-name">${t.nombre}</div>
+          <div class="list-item-meta">
+            <span class="badge badge-purple">${t.tipo||'—'}</span>
+            <span class="badge ${eb}">${t.estado||'Pendiente'}</span>
+            ${t.fecha?`<span class="badge badge-gray">${formatFechaLarga(t.fecha)}</span>`:''}
+          </div>
+        </div>
+        <span class="list-item-chevron" id="chev-to-${t.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-to-${t.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Pista</span><span class="detail-value">${t.pista||'—'}</span>
+          <span class="detail-label">Máx. parejas</span><span class="detail-value">${t.max_parejas||'—'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarTorneo('${t.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarTorneo('${t.id}','${t.nombre.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function abrirNuevoTorneo(){
+  document.getElementById('to-sh-title').textContent='Nuevo torneo';
+  document.getElementById('to-id').value='';
+  document.getElementById('to-nombre').value='';
+  document.getElementById('to-fecha').value=new Date().toISOString().slice(0,10);
+  document.getElementById('to-max').value='8';
+  document.querySelectorAll('.tipo-btn').forEach((b,i)=>b.classList.toggle('sel',i===0));
+  cselRender('to-pista-csel',['— Sin pista —',..._cfgPistas],'— Sin pista —','— Sin pista —',null,null,null,null);
+  openSheet('sheet-torneo');
+}
+function abrirEditarTorneo(id){
+  const t=_torneos.find(x=>x.id===id);if(!t)return;
+  document.getElementById('to-sh-title').textContent='Editar torneo';
+  document.getElementById('to-id').value=t.id;
+  document.getElementById('to-nombre').value=t.nombre||'';
+  document.getElementById('to-fecha').value=t.fecha||'';
+  document.getElementById('to-max').value=t.max_parejas||'';
+  document.querySelectorAll('.tipo-btn').forEach(b=>b.classList.toggle('sel',b.dataset.tipo===t.tipo));
+  cselRender('to-pista-csel',['— Sin pista —',..._cfgPistas],t.pista||'— Sin pista —','— Sin pista —',null,null,null,null);
+  openSheet('sheet-torneo');
+}
+async function guardarTorneo(){
+  const nombre=document.getElementById('to-nombre').value.trim();if(!nombre){toast('Escribe el nombre','warn');return;}
+  const tipo=document.querySelector('.tipo-btn.sel')?.dataset.tipo||'americano';
+  const pistaV=cselGetValue('to-pista-csel');
+  const payload={nombre,tipo,fecha:document.getElementById('to-fecha').value||null,max_parejas:parseInt(document.getElementById('to-max').value)||null,pista:pistaV&&pistaV!=='— Sin pista —'?pistaV:null,estado:'Pendiente',escuela_id:Store.escuelaId};
+  try{const id=document.getElementById('to-id').value;if(id){const{error}=await _sb.from('torneos').update(payload).eq('id',id);if(error)throw error;}else{const{error}=await _sb.from('torneos').insert(payload);if(error)throw error;}closeSheet('sheet-torneo');toast('Torneo guardado ✓');await cargarTorneos();renderTorneos(_torneos);}catch(e){toast('Error: '+(e.message||e),'err');console.error(e);}
+}
+async function eliminarTorneo(id,nombre){confirmar(`¿Eliminar "${nombre}"?`,'',async()=>{await _sb.from('torneos').delete().eq('id',id);toast('Torneo eliminado');await cargarTorneos();renderTorneos(_torneos);});}
+
+// PISTAS
+function renderCalTabs(){
+  const el=document.getElementById('cal-tabs');
+  if(!_pistas.length){el.innerHTML='<span style="font-size:12px;color:var(--text-3);padding:4px">Sin pistas configuradas</span>';document.getElementById('cal-container').innerHTML='';return;}
+  el.innerHTML=_pistas.map((p,i)=>`<button class="cal-tab ${i===0?'active':''}" onclick="selPistaCal(this,'${p.nombre}')">${p.nombre}</button>`).join('');
+  selPistaCal(el.firstElementChild,_pistas[0].nombre);
+}
+function selPistaCal(btn,pistaNombre){
+  document.querySelectorAll('.cal-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const horas=Array.from({length:15},(_,i)=>i+7);
+  const bloques=_clases.filter(c=>c.pista===pistaNombre&&c.hora_inicio);
+  document.getElementById('cal-container').innerHTML=`<div class="cal-wrap">
+    ${horas.map(h=>{
+      const lbl=String(h).padStart(2,'0')+':00';
+      const bh=bloques.filter(c=>parseInt(c.hora_inicio?.slice(0,2)||'0')===h);
+      return `<div class="cal-hour">
+        <div class="cal-hour-lbl">${lbl}</div>
+        <div class="cal-hour-slot">${bh.map(c=>{const gr=_grupos.find(g=>g.id===c.grupo_id);return`<div class="cal-bloque" onclick="toggleItem('cl-${c.id}')">${gr?.nombre||c.tipo||'—'} · ${c.hora_inicio?.slice(0,5)||''}</div>`;}).join('')}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+function renderPistasList(){
+  const el=document.getElementById('pistas-list');
+  if(!_pistas.length){showEmpty('pistas-list','Sin pistas');return;}
+  el.innerHTML=_pistas.map(p=>`
+    <div class="card-row">
+      <div style="width:8px;height:8px;border-radius:50%;background:${p.activo!==false?'var(--green)':'var(--border2)'};flex-shrink:0"></div>
+      <span style="flex:1;font-size:14px;font-weight:600">${p.nombre}</span>
+      <button class="btn btn-sm btn-secondary" onclick="togglePista('${p.id}',${p.activo!==false})">${p.activo!==false?'Desactivar':'Activar'}</button>
+      <button class="btn-icon" onclick="abrirEditarPista('${p.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+    </div>`).join('');
+}
+function abrirNuevaPista(){document.getElementById('pi-sh-title').textContent='Nueva pista';document.getElementById('pi-id').value='';document.getElementById('pi-nombre').value='';openSheet('sheet-pista');}
+function abrirEditarPista(id){const p=_pistas.find(x=>x.id===id);if(!p)return;document.getElementById('pi-sh-title').textContent='Editar pista';document.getElementById('pi-id').value=p.id;document.getElementById('pi-nombre').value=p.nombre;openSheet('sheet-pista');}
+async function guardarPista(){
+  const nombre=document.getElementById('pi-nombre').value.trim();if(!nombre){toast('Escribe el nombre','warn');return;}
+  const id=document.getElementById('pi-id').value;
+  try{if(id){await _sb.from('pistas').update({nombre}).eq('id',id);}else{await _sb.from('pistas').insert({nombre,activo:true,escuela_id:Store.escuelaId});if(!_cfgPistas.includes(nombre)){_cfgPistas.push(nombre);await saveConfig('pistas',_cfgPistas);}}closeSheet('sheet-pista');toast('Pista guardada ✓');await cargarPistas();renderPistasList();renderCalTabs();}catch(e){toast('Error: '+(e.message||e),'err');}
+}
+async function togglePista(id,activo){await _sb.from('pistas').update({activo:!activo}).eq('id',id);await cargarPistas();renderPistasList();}
+
+// CARGA
+async function cargarClases(){const{data}=await _sb.from('clases').select('*').eq('escuela_id',Store.escuelaId).order('fecha',{ascending:false}).order('hora_inicio');_clases=data||[];}
+async function cargarEjercicios(){const{data}=await _sb.from('ejercicios').select('*').eq('escuela_id',Store.escuelaId).order('nombre');_ejercicios=data||[];}
+async function cargarTorneos(){const{data}=await _sb.from('torneos').select('*').eq('escuela_id',Store.escuelaId).order('fecha',{ascending:false});_torneos=data||[];}
+async function cargarPistas(){const{data}=await _sb.from('pistas').select('*').eq('escuela_id',Store.escuelaId).order('nombre');_pistas=data||[];}
+
+// INIT
+async function init(){
+  await initStore();if(!Store.usuario){window.location.href='login.html';return;}
+  renderNav('pista');renderHeader({title:'En Pista',subtitle:'Clases · Ejercicios · Torneos'});includeGlobalSheets();
+  const[cfg]=await Promise.all([getConfigMultiple(['niveles','pistas','categorias_ejercicio','tipos_ejercicio']),cargarClases(),cargarEjercicios(),cargarTorneos(),cargarPistas()]);
+  const{data:grData}=await _sb.from('grupos').select('id,nombre,nivel,pista,hora_inicio,hora_fin,duracion').eq('escuela_id',Store.escuelaId);_grupos=grData||[];
+  const{data:alData}=await _sb.from('alumnos').select('id,nombre,apellidos,grupo_id,foto_url,activo').eq('escuela_id',Store.escuelaId);_alumnos=alData||[];
+  if(cfg.niveles?.length)_cfgNiveles=cfg.niveles;if(cfg.pistas?.length)_cfgPistas=cfg.pistas;if(cfg.categorias_ejercicio?.length)_cfgCats=cfg.categorias_ejercicio;if(cfg.tipos_ejercicio?.length)_cfgTipos=cfg.tipos_ejercicio;
+  await cargarNivelesMapa();
+  const selGr=document.getElementById('cl-grupo');selGr.innerHTML='<option value="">— Sin grupo —</option>'+_grupos.map(g=>`<option value="${g.id}">${g.nombre}</option>`).join('');
+  fillFiltrosCat();fillFiltrosNiv();filtrarClases();filtrarEjercicios();renderTorneos(_torneos);renderCalTabs();renderPistasList();
+}
+async function logout(){await _sb.auth.signOut();window.location.href='login.html';}
+init();
+</script>
+</body>
+</html>

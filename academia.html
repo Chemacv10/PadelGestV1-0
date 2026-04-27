@@ -129,6 +129,24 @@
     </div>
     <div class="sheet-body">
       <input type="hidden" id="al-id">
+      <input type="hidden" id="al-foto-url">
+      <input type="file" id="al-foto-file" accept="image/*" style="display:none" onchange="onAlFotoChange(event)">
+
+      <!-- Selector foto/avatar -->
+      <div style="display:flex;align-items:center;gap:14px;padding:4px 0 6px">
+        <div id="al-avatar-preview" onclick="openSheet('sheet-al-foto')"
+          style="width:56px;height:56px;border-radius:16px;background:var(--surface2);border:1.5px dashed var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <button type="button" onclick="openSheet('sheet-al-foto')"
+            style="background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:0;font-family:inherit;display:block;margin-bottom:3px">
+            Elegir foto o avatar
+          </button>
+          <span style="font-size:11px;color:var(--text-3)">Cámara, galería o avatar</span>
+        </div>
+      </div>
+
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Nombre *</label>
@@ -185,6 +203,50 @@
     <div class="sheet-footer">
       <button class="btn btn-secondary" onclick="closeSheet('sheet-alumno')">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarAlumno()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet: Foto / Avatar alumno -->
+<div class="overlay" id="sheet-al-foto">
+  <div class="sheet" style="max-height:88vh;display:flex;flex-direction:column">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Foto del alumno</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-al-foto')">✕</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:0 16px 16px">
+      <!-- Cámara / Galería -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+        <button onclick="alFotoDesde('camara')" style="background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:inherit">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span style="font-size:13px;font-weight:600;color:var(--text-1)">Cámara</span>
+        </button>
+        <button onclick="alFotoDesde('galeria')" style="background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:inherit">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+          <span style="font-size:13px;font-weight:600;color:var(--text-1)">Galería</span>
+        </button>
+      </div>
+      <!-- Avatares -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px">O elige un avatar</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button id="al-av-btn-m" onclick="alAvatarFiltro('m')"
+          style="flex:1;padding:9px;border-radius:10px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">
+          Hombres
+        </button>
+        <button id="al-av-btn-f" onclick="alAvatarFiltro('f')"
+          style="flex:1;padding:9px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text-2);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">
+          Mujeres
+        </button>
+      </div>
+      <div id="al-av-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+    </div>
+    <div style="padding:12px 16px 16px;border-top:1px solid var(--border)">
+      <button onclick="confirmarAlFoto()" class="btn btn-primary btn-full">Confirmar</button>
     </div>
   </div>
 </div>
@@ -522,6 +584,82 @@ function limpiarFiltrosAl() {
   filtrarAlumnos();
 }
 
+// ════════════════════════════════════════════════
+//  FOTO / AVATAR ALUMNOS
+// ════════════════════════════════════════════════
+let _alFotoFile = null;
+let _alAvatarSel = null;
+let _alAvatarFiltro = 'm';
+
+const AV_M = Array.from({length:16}, (_,i) => `icons/av_m${String(i+1).padStart(2,'0')}.png`);
+const AV_F = Array.from({length:16}, (_,i) => `icons/av_f${String(i+1).padStart(2,'0')}.png`);
+
+function alAvatarFiltro(tipo) {
+  _alAvatarFiltro = tipo;
+  _alAvatarSel = null;
+  const btnM = document.getElementById('al-av-btn-m');
+  const btnF = document.getElementById('al-av-btn-f');
+  const actStyle = 'flex:1;padding:9px;border-radius:10px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer';
+  const inactStyle = 'flex:1;padding:9px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text-2);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer';
+  if (btnM) btnM.style.cssText = tipo==='m' ? actStyle : inactStyle;
+  if (btnF) btnF.style.cssText = tipo==='f' ? actStyle : inactStyle;
+  const lista = tipo === 'm' ? AV_M : AV_F;
+  const grid = document.getElementById('al-av-grid');
+  if (!grid) return;
+  grid.innerHTML = lista.map(src => `
+    <div onclick="alSelAvatar(this,'${src}')"
+      style="aspect-ratio:1;border-radius:12px;overflow:hidden;cursor:pointer;border:2.5px solid transparent;transition:all .15s">
+      <img src="${src}" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.display='none'">
+    </div>`).join('');
+}
+
+function alSelAvatar(el, src) {
+  document.querySelectorAll('#al-av-grid > div').forEach(d => { d.style.borderColor='transparent'; d.style.transform=''; });
+  el.style.borderColor = 'var(--accent)';
+  el.style.transform = 'scale(1.08)';
+  _alAvatarSel = src;
+  _alFotoFile = null;
+}
+
+function alFotoDesde(tipo) {
+  const inp = document.getElementById('al-foto-file');
+  if (tipo === 'camara') inp.setAttribute('capture','environment');
+  else inp.removeAttribute('capture');
+  inp.click();
+  closeSheet('sheet-al-foto');
+}
+
+function onAlFotoChange(e) {
+  const file = e.target.files[0]; if (!file) return;
+  _alFotoFile = file;
+  _alAvatarSel = null;
+  const reader = new FileReader();
+  reader.onload = ev => alActualizarPreview(ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+function confirmarAlFoto() {
+  if (_alAvatarSel) {
+    document.getElementById('al-foto-url').value = _alAvatarSel;
+    alActualizarPreview(_alAvatarSel);
+    _alFotoFile = null;
+  }
+  closeSheet('sheet-al-foto');
+}
+
+function alActualizarPreview(src) {
+  const prev = document.getElementById('al-avatar-preview');
+  if (prev) prev.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover">`;
+}
+
+function alResetFoto() {
+  _alFotoFile = null;
+  _alAvatarSel = null;
+  document.getElementById('al-foto-url').value = '';
+  const prev = document.getElementById('al-avatar-preview');
+  if (prev) prev.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+}
+
 function abrirNuevoAlumno() {
   document.getElementById('al-sh-title').textContent = 'Nuevo alumno';
   document.getElementById('al-id').value = '';
@@ -530,6 +668,8 @@ function abrirNuevoAlumno() {
   document.getElementById('al-cuota').value = '';
   document.getElementById('al-grupo').value = '';
   renderNivelCselAl('');
+  alResetFoto();
+  setTimeout(() => alAvatarFiltro('m'), 50);
   openSheet('sheet-alumno');
 }
 
@@ -547,6 +687,12 @@ function abrirEditarAlumno(id) {
   document.getElementById('al-notas').value     = a.notas || '';
   document.getElementById('al-grupo').value     = a.grupo_id || '';
   renderNivelCselAl(a.nivel || '');
+  _alFotoFile = null;
+  _alAvatarSel = null;
+  document.getElementById('al-foto-url').value = a.foto_url || '';
+  if (a.foto_url) alActualizarPreview(a.foto_url);
+  else alResetFoto();
+  setTimeout(() => alAvatarFiltro('m'), 50);
   openSheet('sheet-alumno');
 }
 
@@ -564,15 +710,30 @@ async function guardarAlumno() {
     notas:            document.getElementById('al-notas').value.trim() || null,
     nivel:            cselGetValue('al-nivel-csel') || null,
     grupo_id:         document.getElementById('al-grupo').value || null,
+    foto_url:         document.getElementById('al-foto-url').value || null,
     escuela_id:       Store.escuelaId,
   };
   try {
+    let savedId = id;
     if (id) {
       const { error } = await _sb.from('alumnos').update(payload).eq('id',id).eq('escuela_id',Store.escuelaId);
       if (error) throw error;
     } else {
-      const { error } = await _sb.from('alumnos').insert(payload);
+      const { data: ins, error } = await _sb.from('alumnos').insert(payload).select().single();
       if (error) throw error;
+      savedId = ins.id;
+    }
+    // Subir foto si hay archivo
+    if (_alFotoFile && savedId) {
+      try {
+        const ext  = _alFotoFile.name.split('.').pop();
+        const path = `${Store.escuelaId}/alumno_${savedId}.${ext}`;
+        await _sb.storage.from('fotos-alumnos').upload(path, _alFotoFile, { upsert:true });
+        const { data: urlData } = _sb.storage.from('fotos-alumnos').getPublicUrl(path);
+        if (urlData?.publicUrl) {
+          await _sb.from('alumnos').update({ foto_url: urlData.publicUrl }).eq('id', savedId);
+        }
+      } catch(fe) { console.warn('Error subiendo foto:', fe); }
     }
     closeSheet('sheet-alumno');
     toast('Alumno guardado ✓');

@@ -5,32 +5,444 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <title>PadelGest — Control</title>
   <link rel="stylesheet" href="css/app.css">
+  <style>
+    .tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:var(--header-h);z-index:90}
+    .tab-btn{flex:1;padding:12px 4px 10px;font-size:13px;font-weight:600;color:var(--text-3);border:none;background:none;border-bottom:2.5px solid transparent;cursor:pointer;transition:all .15s}
+    .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+    .tab-panel{display:none}.tab-panel.active{display:block}
+    .bar-chart{display:flex;align-items:flex-end;gap:4px;height:80px;padding:0 4px}
+    .bar-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+    .bar-fill{width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;transition:height .4s}
+    .bar-lbl{font-size:9px;color:var(--text-3);font-weight:600}
+    .fin-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+    .fin-val{font-size:24px;font-weight:800;color:var(--text-1)}
+    .fin-lbl{font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+    .fin-sub{font-size:12px;color:var(--text-3);margin-top:2px}
+  </style>
 </head>
 <body>
 <div class="app">
   <header class="app-header" id="app-header"></header>
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-cobros"   onclick="setTab('cobros')">Cobros</button>
+    <button class="tab-btn"        id="tab-finanzas" onclick="setTab('finanzas')">Finanzas</button>
+    <button class="tab-btn"        id="tab-stats"    onclick="setTab('stats')">Estadísticas</button>
+  </div>
   <main class="app-content">
-    <div class="empty-state" style="padding-top:60px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <span style="font-size:16px;font-weight:700;color:var(--text-2)">En construcción</span>
-      <span>Finanzas · Estadísticas · Cobros</span>
+
+    <!-- COBROS -->
+    <div class="tab-panel active" id="panel-cobros">
+      <div style="padding:12px 16px 8px;display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="flex:1;margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="co-buscar" placeholder="Buscar cobro…" oninput="filtrarCobros()">
+        </div>
+        <button class="btn btn-sm btn-primary" style="flex-shrink:0;gap:5px" onclick="abrirNuevoCobro()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Añadir
+        </button>
+      </div>
+      <div style="padding:0 16px 8px;display:flex;gap:8px">
+        <div class="form-select-wrap" style="flex:1">
+          <select class="form-select" id="co-f-tipo" onchange="filtrarCobros()" style="font-size:12px;padding:9px 28px 9px 10px">
+            <option value="">Todos los tipos</option>
+            <option value="mensualidad">Mensualidad</option>
+            <option value="matricula">Matrícula</option>
+            <option value="bono">Bono</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-select-wrap" style="flex:1">
+          <select class="form-select" id="co-f-pagado" onchange="filtrarCobros()" style="font-size:12px;padding:9px 28px 9px 10px">
+            <option value="">Todos</option>
+            <option value="si">Pagados</option>
+            <option value="no">Pendientes</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 12px">
+        <div class="fin-card" style="border-left:3px solid var(--green)">
+          <div class="fin-lbl">Cobrado este mes</div>
+          <div class="fin-val" id="co-total-mes" style="color:var(--green)">—</div>
+        </div>
+        <div class="fin-card" style="border-left:3px solid var(--amber)">
+          <div class="fin-lbl">Pendiente</div>
+          <div class="fin-val" id="co-pendiente" style="color:var(--amber)">—</div>
+        </div>
+      </div>
+      <div style="padding:0 16px 4px;font-size:12px;color:var(--text-3)" id="co-count"></div>
+      <div class="card-list" id="co-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
     </div>
+
+    <!-- FINANZAS -->
+    <div class="tab-panel" id="panel-finanzas">
+      <div style="padding:12px 16px 8px;display:flex;gap:6px">
+        <button class="filter-chip active" id="fp-mes"       onclick="setPeriodoFin('mes')">Este mes</button>
+        <button class="filter-chip"        id="fp-trimestre" onclick="setPeriodoFin('trimestre')">Trimestre</button>
+        <button class="filter-chip"        id="fp-anio"      onclick="setPeriodoFin('anio')">Año</button>
+      </div>
+      <div style="padding:0 16px 12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fin-card">
+          <div class="fin-lbl">Ingresos</div>
+          <div class="fin-val" id="fin-ingresos" style="color:var(--green)">—</div>
+          <div class="fin-sub" id="fin-ingresos-sub"></div>
+        </div>
+        <div class="fin-card">
+          <div class="fin-lbl">Pendiente</div>
+          <div class="fin-val" id="fin-pendiente" style="color:var(--amber)">—</div>
+          <div class="fin-sub" id="fin-pendiente-sub"></div>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin:0 16px 16px;padding:16px 8px 8px">
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:12px;padding:0 8px">Cobros últimos 12 meses</div>
+        <div class="bar-chart" id="fin-chart"></div>
+      </div>
+      <div class="sec-header"><h2>Pendientes por alumno</h2></div>
+      <div class="card-list" id="fin-pend-list" style="padding-bottom:8px"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="tab-panel" id="panel-stats">
+      <div style="padding:12px 16px 8px;display:flex;gap:6px">
+        <button class="filter-chip active" id="sp-semana"    onclick="setPeriodoStats('semana')">Semana</button>
+        <button class="filter-chip"        id="sp-mes"       onclick="setPeriodoStats('mes')">Mes</button>
+        <button class="filter-chip"        id="sp-trimestre" onclick="setPeriodoStats('trimestre')">Trimestre</button>
+      </div>
+      <div class="sec-label">Alumnos</div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Activos</div><div class="metric-value" id="st-al-activos">—</div><div class="metric-sub" id="st-al-total"></div></div>
+        <div class="metric-card"><div class="metric-label">Altas período</div><div class="metric-value" id="st-al-altas" style="color:var(--green)">—</div><div class="metric-sub" id="st-al-bajas"></div></div>
+      </div>
+      <div class="sec-label">Clases</div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Realizadas</div><div class="metric-value" id="st-cl-realizadas">—</div></div>
+        <div class="metric-card"><div class="metric-label">Canceladas</div><div class="metric-value" id="st-cl-canceladas" style="color:var(--red)">—</div></div>
+      </div>
+      <div class="sec-label">Alumnos por nivel</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin:0 16px 12px;padding:14px">
+        <div class="stat-bar-wrap" id="st-niveles"></div>
+      </div>
+      <div class="sec-label">Ocupación de grupos</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin:0 16px 16px;padding:14px">
+        <div class="stat-bar-wrap" id="st-grupos"></div>
+      </div>
+    </div>
+
   </main>
   <nav class="bottom-nav" id="bottom-nav"></nav>
 </div>
+
+<!-- SHEET: Cobro -->
+<div class="overlay" id="sheet-cobro">
+  <div class="sheet" style="max-height:96vh">
+    <div class="sheet-drag"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="co-sh-title">Nuevo cobro</span>
+      <button class="sheet-close" onclick="closeSheet('sheet-cobro')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="co-id">
+      <div class="form-group">
+        <label class="form-label">Alumno</label>
+        <div class="form-select-wrap"><select class="form-select" id="co-alumno"><option value="">— Sin alumno —</option></select></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Concepto *</label>
+        <input class="form-input" id="co-concepto" placeholder="Ej: Mensualidad marzo">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Importe (€) *</label>
+          <input class="form-input" id="co-importe" type="number" placeholder="0.00" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <input class="form-input" id="co-fecha" type="date">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <div class="form-select-wrap"><select class="form-select" id="co-tipo">
+            <option value="mensualidad">Mensualidad</option>
+            <option value="matricula">Matrícula</option>
+            <option value="bono">Bono</option>
+            <option value="otro">Otro</option>
+          </select></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Método</label>
+          <div class="form-select-wrap"><select class="form-select" id="co-metodo">
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="bizum">Bizum</option>
+          </select></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surface2);border-radius:var(--radius-sm);cursor:pointer" onclick="togglePagado()">
+        <span style="font-size:14px;font-weight:600;color:var(--text-1)">Pagado</span>
+        <div id="co-pagado-tog" data-val="true" style="width:44px;height:24px;border-radius:12px;background:var(--green);display:flex;align-items:center;padding:2px;transition:all .2s">
+          <div style="width:20px;height:20px;border-radius:50%;background:#fff;margin-left:auto;transition:all .2s"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nota</label>
+        <textarea class="form-input" id="co-nota" rows="2" placeholder="Observaciones…"></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-cobro')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCobro()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/ui.js"></script>
 <script>
-async function init() {
-  await initStore();
-  if (!Store.usuario) { window.location.href = 'login.html'; return; }
-  renderNav('control');
-  renderHeader({ title: 'Control', subtitle: 'Finanzas · Estadísticas' });
-  includeGlobalSheets();
+let _cobros=[],_alumnos=[],_grupos=[],_clases=[];
+let _periodoFin='mes',_periodoSt='mes';
+
+function setTab(t){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='finanzas') calcFinanzas();
+  if(t==='stats')    calcStats();
 }
-async function logout() { await _sb.auth.signOut(); window.location.href = 'login.html'; }
+
+function fmt(n){return(+n||0).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+'€';}
+
+// COBROS
+const TIPO_ICON={mensualidad:'📅',matricula:'📋',bono:'🎫',otro:'💳'};
+const TIPO_LBL={mensualidad:'Mensualidad',matricula:'Matrícula',bono:'Bono',otro:'Otro'};
+
+function filtrarCobros(){
+  const q=(document.getElementById('co-buscar')?.value||'').toLowerCase().trim();
+  const tipo=document.getElementById('co-f-tipo')?.value||'';
+  const pagado=document.getElementById('co-f-pagado')?.value||'';
+  const lista=_cobros.filter(c=>{
+    if(tipo&&c.tipo!==tipo)return false;
+    if(pagado==='si'&&!c.pagado)return false;
+    if(pagado==='no'&&c.pagado)return false;
+    if(q){const al=_alumnos.find(a=>a.id===c.alumno_id);if(![c.concepto,c.tipo,al?.nombre,al?.apellidos].filter(Boolean).join(' ').toLowerCase().includes(q))return false;}
+    return true;
+  }).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const mes=new Date().toISOString().slice(0,7);
+  document.getElementById('co-total-mes').textContent=fmt(_cobros.filter(c=>c.pagado&&c.fecha?.startsWith(mes)).reduce((s,c)=>s+(+c.importe||0),0));
+  document.getElementById('co-pendiente').textContent=fmt(_cobros.filter(c=>!c.pagado).reduce((s,c)=>s+(+c.importe||0),0));
+  document.getElementById('co-count').textContent=`${lista.length} cobro${lista.length!==1?'s':''}`;
+  renderCobros(lista);
+}
+
+function renderCobros(lista){
+  const el=document.getElementById('co-list');
+  if(!lista.length){showEmpty('co-list','Sin cobros con ese filtro');return;}
+  el.innerHTML=lista.map(c=>{
+    const al=_alumnos.find(a=>a.id===c.alumno_id);
+    const nombre=al?[al.nombre,al.apellidos].filter(Boolean).join(' '):'—';
+    return `<div class="list-item">
+      <div class="list-item-main" onclick="toggleItem('co-${c.id}')">
+        <div style="width:38px;height:38px;border-radius:10px;background:${c.pagado?'var(--green-lt)':'var(--amber-lt)'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${TIPO_ICON[c.tipo]||'💳'}</div>
+        <div class="list-item-info">
+          <div class="list-item-name">${c.concepto||TIPO_LBL[c.tipo]||'—'}</div>
+          <div class="list-item-meta">
+            <span class="badge ${c.pagado?'badge-green':'badge-amber'}">${c.pagado?'✓ Pagado':'⏳ Pendiente'}</span>
+            ${nombre!=='—'?`<span class="badge badge-gray">${nombre}</span>`:''}
+            ${c.fecha?`<span class="badge badge-gray">${formatFechaLarga(c.fecha)}</span>`:''}
+          </div>
+        </div>
+        <div style="font-size:16px;font-weight:800;color:${c.pagado?'var(--green)':'var(--amber)'};flex-shrink:0">${fmt(c.importe)}</div>
+        <span class="list-item-chevron" id="chev-co-${c.id}">▾</span>
+      </div>
+      <div class="list-item-body" id="body-co-${c.id}">
+        <div class="detail-grid" style="margin-top:10px">
+          <span class="detail-label">Alumno</span><span class="detail-value">${nombre}</span>
+          <span class="detail-label">Tipo</span><span class="detail-value">${TIPO_LBL[c.tipo]||'—'}</span>
+          <span class="detail-label">Método</span><span class="detail-value">${c.metodo_pago||'—'}</span>
+          <span class="detail-label">Nota</span><span class="detail-value">${c.nota||'—'}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-sm" style="${c.pagado?'background:var(--surface2);color:var(--text-2)':'background:var(--green-lt);color:var(--green)'}" onclick="marcarPagado('${c.id}',${!c.pagado})">${c.pagado?'↩ Desmarcar':'✓ Pagado'}</button>
+          <button class="btn btn-sm btn-secondary" onclick="abrirEditarCobro('${c.id}')">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red)" onclick="eliminarCobro('${c.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function abrirNuevoCobro(alumnoId){
+  document.getElementById('co-sh-title').textContent='Nuevo cobro';
+  document.getElementById('co-id').value='';
+  document.getElementById('co-concepto').value='';
+  document.getElementById('co-importe').value='';
+  document.getElementById('co-fecha').value=new Date().toISOString().slice(0,10);
+  document.getElementById('co-tipo').value='mensualidad';
+  document.getElementById('co-metodo').value='efectivo';
+  document.getElementById('co-nota').value='';
+  document.getElementById('co-alumno').value=alumnoId||'';
+  setPagadoToggle(true);
+  openSheet('sheet-cobro');
+}
+function abrirEditarCobro(id){
+  const c=_cobros.find(x=>x.id===id);if(!c)return;
+  document.getElementById('co-sh-title').textContent='Editar cobro';
+  document.getElementById('co-id').value=c.id;
+  document.getElementById('co-concepto').value=c.concepto||'';
+  document.getElementById('co-importe').value=c.importe||'';
+  document.getElementById('co-fecha').value=c.fecha||'';
+  document.getElementById('co-tipo').value=c.tipo||'mensualidad';
+  document.getElementById('co-metodo').value=c.metodo_pago||'efectivo';
+  document.getElementById('co-nota').value=c.nota||'';
+  document.getElementById('co-alumno').value=c.alumno_id||'';
+  setPagadoToggle(c.pagado!==false);
+  openSheet('sheet-cobro');
+}
+function togglePagado(){const t=document.getElementById('co-pagado-tog');setPagadoToggle(t.dataset.val!=='true');}
+function setPagadoToggle(val){
+  const t=document.getElementById('co-pagado-tog');
+  t.dataset.val=val?'true':'false';
+  t.style.background=val?'var(--green)':'var(--border2)';
+  t.querySelector('div').style.marginLeft=val?'auto':'0';
+}
+async function guardarCobro(){
+  const concepto=document.getElementById('co-concepto').value.trim();
+  const importeV=parseFloat(document.getElementById('co-importe').value);
+  if(!concepto){toast('Escribe el concepto','warn');return;}
+  if(isNaN(importeV)){toast('Escribe el importe','warn');return;}
+  const payload={concepto,importe:importeV,fecha:document.getElementById('co-fecha').value||null,tipo:document.getElementById('co-tipo').value,metodo_pago:document.getElementById('co-metodo').value,nota:document.getElementById('co-nota').value.trim()||null,alumno_id:document.getElementById('co-alumno').value||null,pagado:document.getElementById('co-pagado-tog').dataset.val==='true',escuela_id:Store.escuelaId};
+  try{
+    const id=document.getElementById('co-id').value;
+    if(id){const{error}=await _sb.from('cobros').update(payload).eq('id',id);if(error)throw error;}
+    else{const{error}=await _sb.from('cobros').insert(payload);if(error)throw error;}
+    closeSheet('sheet-cobro');toast('Cobro guardado ✓');await cargarCobros();filtrarCobros();
+  }catch(e){toast('Error: '+(e.message||e),'err');console.error(e);}
+}
+async function marcarPagado(id,pagado){await _sb.from('cobros').update({pagado}).eq('id',id);toast(pagado?'Marcado como pagado':'Desmarcado');await cargarCobros();filtrarCobros();}
+async function eliminarCobro(id){confirmar('¿Eliminar este cobro?','',async()=>{await _sb.from('cobros').delete().eq('id',id);toast('Cobro eliminado');await cargarCobros();filtrarCobros();});}
+
+// FINANZAS
+function setPeriodoFin(p){
+  _periodoFin=p;
+  document.querySelectorAll('[id^="fp-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('fp-'+p)?.classList.add('active');
+  calcFinanzas();
+}
+function calcFinanzas(){
+  const hoy=new Date();
+  let desde;
+  if(_periodoFin==='mes')       desde=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+  else if(_periodoFin==='trimestre') desde=new Date(hoy.getFullYear(),hoy.getMonth()-2,1);
+  else                           desde=new Date(hoy.getFullYear(),0,1);
+  const desdeStr=desde.toISOString().slice(0,10);
+  const periodo=_cobros.filter(c=>c.fecha&&c.fecha>=desdeStr);
+  const ingresos=periodo.filter(c=>c.pagado).reduce((s,c)=>s+(+c.importe||0),0);
+  const pendiente=periodo.filter(c=>!c.pagado).reduce((s,c)=>s+(+c.importe||0),0);
+  document.getElementById('fin-ingresos').textContent=fmt(ingresos);
+  document.getElementById('fin-ingresos-sub').textContent=`${periodo.filter(c=>c.pagado).length} cobros`;
+  document.getElementById('fin-pendiente').textContent=fmt(pendiente);
+  document.getElementById('fin-pendiente-sub').textContent=`${periodo.filter(c=>!c.pagado).length} pendientes`;
+  // Gráfico 12 meses
+  const meses=[];
+  for(let i=11;i>=0;i--){
+    const d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1);
+    const key=d.toISOString().slice(0,7);
+    const lbl=['E','F','M','A','M','J','J','A','S','O','N','D'][d.getMonth()];
+    const total=_cobros.filter(c=>c.pagado&&c.fecha?.startsWith(key)).reduce((s,c)=>s+(+c.importe||0),0);
+    meses.push({lbl,total});
+  }
+  const max=Math.max(...meses.map(m=>m.total),1);
+  document.getElementById('fin-chart').innerHTML=meses.map(m=>`
+    <div class="bar-item">
+      <div class="bar-fill" style="height:${Math.max(Math.round(m.total/max*72),m.total>0?3:1)}px"></div>
+      <div class="bar-lbl">${m.lbl}</div>
+    </div>`).join('');
+  // Pendientes por alumno
+  const porAlumno={};
+  _cobros.filter(c=>!c.pagado&&c.alumno_id).forEach(c=>{porAlumno[c.alumno_id]=(porAlumno[c.alumno_id]||0)+(+c.importe||0);});
+  const ranking=Object.entries(porAlumno).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const el=document.getElementById('fin-pend-list');
+  if(!ranking.length){showEmpty('fin-pend-list','Sin pendientes ✓');return;}
+  el.innerHTML=ranking.map(([alId,imp])=>{
+    const al=_alumnos.find(a=>a.id===alId);
+    const nombre=al?[al.nombre,al.apellidos].filter(Boolean).join(' '):'—';
+    return `<div class="card-row">
+      ${avatarEl(nombre,al?.foto_url,'avatar-sm')}
+      <span style="flex:1;font-size:14px;font-weight:600">${nombre}</span>
+      <span style="font-size:15px;font-weight:800;color:var(--amber)">${fmt(imp)}</span>
+      <button class="btn btn-sm btn-primary" onclick="abrirNuevoCobro('${alId}');setTab('cobros')">+ Cobro</button>
+    </div>`;
+  }).join('');
+}
+
+// STATS
+function setPeriodoStats(p){
+  _periodoSt=p;
+  document.querySelectorAll('[id^="sp-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sp-'+p)?.classList.add('active');
+  calcStats();
+}
+function calcStats(){
+  const hoy=new Date();
+  let desde;
+  if(_periodoSt==='semana')      {const d=new Date(hoy);d.setDate(hoy.getDate()-7);desde=d;}
+  else if(_periodoSt==='mes')    desde=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+  else                            desde=new Date(hoy.getFullYear(),hoy.getMonth()-2,1);
+  const desdeStr=desde.toISOString().slice(0,10);
+  const hoyStr=hoy.toISOString().slice(0,10);
+  const activos=_alumnos.filter(a=>a.activo!==false);
+  const altas=_alumnos.filter(a=>a.created_at&&a.created_at.slice(0,10)>=desdeStr&&a.activo!==false);
+  const bajas=_alumnos.filter(a=>a.activo===false);
+  document.getElementById('st-al-activos').textContent=activos.length;
+  document.getElementById('st-al-total').textContent=`de ${_alumnos.length} en total`;
+  document.getElementById('st-al-altas').textContent='+'+altas.length;
+  document.getElementById('st-al-bajas').textContent=`${bajas.length} baja${bajas.length!==1?'s':''}`;
+  const clasesP=_clases.filter(c=>c.fecha&&c.fecha>=desdeStr&&c.fecha<=hoyStr);
+  document.getElementById('st-cl-realizadas').textContent=clasesP.filter(c=>c.estado==='Realizada').length;
+  document.getElementById('st-cl-canceladas').textContent=clasesP.filter(c=>c.estado==='Cancelada').length;
+  // Por nivel
+  const porNivel={};activos.forEach(a=>{if(a.nivel){porNivel[a.nivel]=(porNivel[a.nivel]||0)+1;}});
+  const maxNiv=Math.max(...Object.values(porNivel),1);
+  document.getElementById('st-niveles').innerHTML=Object.entries(porNivel).sort((a,b)=>b[1]-a[1]).map(([n,cnt])=>`
+    <div class="stat-bar-item">
+      <div class="stat-bar-head"><span class="stat-bar-name">${n}</span><span class="stat-bar-val">${cnt}</span></div>
+      <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.round(cnt/maxNiv*100)}%"></div></div>
+    </div>`).join('')||'<span style="font-size:13px;color:var(--text-3)">Sin datos de nivel</span>';
+  // Por grupo
+  document.getElementById('st-grupos').innerHTML=_grupos.map(g=>{
+    const cnt=activos.filter(a=>a.grupo_id===g.id).length;
+    const max=g.max_alumnos||0;
+    const pct=max?Math.round(cnt/max*100):0;
+    return `<div class="stat-bar-item">
+      <div class="stat-bar-head"><span class="stat-bar-name">${g.nombre}</span><span class="stat-bar-val">${cnt}${max?'/'+max:''}</span></div>
+      <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${max?Math.min(pct,100):0}%;background:${pct>=100?'var(--red)':pct>=80?'var(--amber)':'var(--accent)'}"></div></div>
+    </div>`;
+  }).join('')||'<span style="font-size:13px;color:var(--text-3)">Sin grupos</span>';
+}
+
+// CARGA
+async function cargarCobros(){const{data}=await _sb.from('cobros').select('*').eq('escuela_id',Store.escuelaId).order('fecha',{ascending:false});_cobros=data||[];}
+
+// INIT
+async function init(){
+  await initStore();if(!Store.usuario){window.location.href='login.html';return;}
+  renderNav('control');renderHeader({title:'Control',subtitle:'Cobros · Finanzas · Estadísticas'});includeGlobalSheets();
+  await cargarCobros();
+  const{data:alData}=await _sb.from('alumnos').select('id,nombre,apellidos,foto_url,activo,grupo_id,nivel,created_at').eq('escuela_id',Store.escuelaId);_alumnos=alData||[];
+  const{data:grData}=await _sb.from('grupos').select('id,nombre,max_alumnos').eq('escuela_id',Store.escuelaId);_grupos=grData||[];
+  const{data:clData}=await _sb.from('clases').select('id,fecha,estado').eq('escuela_id',Store.escuelaId);_clases=clData||[];
+  const selAl=document.getElementById('co-alumno');
+  selAl.innerHTML='<option value="">— Sin alumno —</option>'+_alumnos.map(a=>`<option value="${a.id}">${[a.nombre,a.apellidos].filter(Boolean).join(' ')}</option>`).join('');
+  filtrarCobros();
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('alumno'))abrirNuevoCobro(params.get('alumno'));
+}
+async function logout(){await _sb.auth.signOut();window.location.href='login.html';}
 init();
 </script>
 </body>
